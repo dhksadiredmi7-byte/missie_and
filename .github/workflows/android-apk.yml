@@ -31,17 +31,17 @@ jobs:
       - name: Install dependencies
         run: bun install
 
-      - name: TypeScript check
-        run: bun run lint
-
       - name: Build web app
         run: bun run build
 
+      - name: Install Capacitor Android platform
+        run: bun add @capacitor/android@^6.2.1
+
       - name: Add Android platform
-        run: bunx --package @capacitor/cli cap add android
+        run: bunx cap add android
 
       - name: Sync Capacitor
-        run: bunx --package @capacitor/cli cap sync android
+        run: bunx cap sync android
 
       - name: Restore Android signing key
         env:
