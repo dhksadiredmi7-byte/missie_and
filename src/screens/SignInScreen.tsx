@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { EditorialArtwork } from '../components/EditorialArtwork';
 import { PrimaryButton } from '../components/CommonUI';
+import { LOGIN_SLIDES } from '../data/repository';
 
 export const SignInScreen: React.FC = () => {
   const { signInWithEmail, authError, clearAuthError } = useStore();
@@ -10,6 +11,16 @@ export const SignInScreen: React.FC = () => {
   const [password, setPassword] = useState('goodmood');
   const [showPassword, setShowPassword] = useState(false);
   const [formNotice, setFormNotice] = useState<string | null>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % LOGIN_SLIDES.length);
+    }, 3400);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const currentSlide = LOGIN_SLIDES[activeSlide];
 
   const handleEmailSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,15 +39,23 @@ export const SignInScreen: React.FC = () => {
 
   return (
     <div className="relative flex min-h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#120E0B] p-4">
-      {/* Background artwork */}
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
+      {/* Animated background artwork */}
+      <div className="absolute inset-0 overflow-hidden bg-[#1A1410] pointer-events-none">
         <EditorialArtwork
-          palette={{ startHex: '#4B3A2E', midHex: '#8C725D', endHex: '#D9C3AE', accentHex: '#F4EDE4', motif: 'trench' }}
+          palette={currentSlide.palette}
+          imageUri={currentSlide.imageUri}
+          alt={currentSlide.label}
           kenBurns
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition-all duration-700"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(120deg, rgba(26,20,16,0.9) 0%, rgba(26,20,16,0.42) 55%, rgba(26,20,16,0.22) 100%)',
+          }}
         />
       </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-[#120E0B] via-[#120E0B]/85 to-[#120E0B]/60 pointer-events-none" />
 
       {/* Small, compact login card with only Email, Password, and Sign In */}
       <div className="mg-screen-enter mg-neon-card mg-neon-glow-subtle relative z-10 w-full max-w-[300px] rounded-[20px] border border-[#E0A458]/60 bg-mg-surface p-4.5 shadow-2xl">
