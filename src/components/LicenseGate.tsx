@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Clock, LogOut, RefreshCw, ShieldAlert, ShieldOff, WifiOff } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatLicenseDateTime } from '../licensing/licenseEngine';
+import { BUSINESS_INFO } from '../data/businessInfo';
 import { PrimaryButton } from './CommonUI';
 
 interface LicenseGateProps {
@@ -107,7 +108,7 @@ export const LicenseGate: React.FC<LicenseGateProps> = ({ children }) => {
 
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-mg-canvas px-4 py-8 text-mg-primary">
-      <div className="w-full max-w-[400px] overflow-hidden rounded-[24px] border border-mg bg-mg-surface p-6 shadow-xl space-y-5">
+      <div className="mg-neon-glow-subtle mg-screen-enter w-full max-w-[400px] overflow-hidden rounded-[24px] border border-[#E0A458]/45 bg-mg-surface p-6 shadow-xl space-y-5">
         <div className="flex flex-col items-center text-center space-y-3">
           <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#E0A458]/40 bg-mg-surface-alt">
             {icon}
@@ -190,11 +191,25 @@ export const LicenseGate: React.FC<LicenseGateProps> = ({ children }) => {
           </button>
         </div>
 
-        <p className="text-center text-[11px] text-mg-secondary">
-          {isBn
-            ? 'সার্ভারের সময় দিয়ে স্বয়ংক্রিয়ভাবে যাচাইকৃত · AmishGhar'
-            : 'Verified against Cloud Firestore server time · AmishGhar'}
-        </p>
+        <div className="space-y-1.5 border-t border-mg pt-3 text-center">
+          <p className="text-[11px] font-semibold text-mg-primary">
+            {BUSINESS_INFO.fullTitle}
+          </p>
+          <p className="text-[11px] text-mg-secondary tabular-nums">
+            <a href={BUSINESS_INFO.primaryPhoneHref} className="hover:text-mg-primary">
+              {BUSINESS_INFO.primaryPhone}
+            </a>
+            {' · '}
+            <a href={BUSINESS_INFO.secondaryPhoneHref} className="hover:text-mg-primary">
+              {BUSINESS_INFO.secondaryPhone}
+            </a>
+          </p>
+          <p className="text-[10px] text-mg-secondary/80">
+            {isBn
+              ? 'সার্ভারের সময় দিয়ে স্বয়ংক্রিয়ভাবে যাচাইকৃত'
+              : 'Verified against Cloud Firestore server time'}
+          </p>
+        </div>
       </div>
     </div>
   );

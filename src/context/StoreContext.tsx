@@ -59,6 +59,7 @@ import {
   INITIAL_NOTIFICATIONS,
   INITIAL_ORDERS,
 } from '../data/repository';
+import { BUSINESS_INFO } from '../data/businessInfo';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import {
   estimateServerNowMs,
@@ -119,7 +120,7 @@ function getDefaultUser(): UserProfile {
     initials: 'AG',
     name: 'Guest',
     email: '',
-    addressLine: 'Dhaka, Bangladesh',
+    addressLine: BUSINESS_INFO.fullAddress,
   };
 }
 
@@ -630,7 +631,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               email: typeof d.email === 'string' && d.email ? d.email : email,
               initials: typeof d.initials === 'string' && d.initials ? d.initials : initials,
               addressLine:
-                typeof d.addressLine === 'string' ? d.addressLine : 'Dhaka, Bangladesh',
+                typeof d.addressLine === 'string' && d.addressLine.trim() && d.addressLine !== 'Dhaka, Bangladesh'
+                  ? d.addressLine
+                  : BUSINESS_INFO.fullAddress,
             },
           }));
         } else if (email && email.includes('@') && firebaseUser.emailVerified) {
@@ -639,7 +642,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             name: displayName,
             email,
             initials,
-            addressLine: 'Dhaka, Bangladesh',
+            addressLine: BUSINESS_INFO.fullAddress,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });

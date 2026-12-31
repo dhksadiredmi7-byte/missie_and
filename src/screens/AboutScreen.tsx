@@ -6,6 +6,7 @@ import {
   Mail,
   MapPin,
   Pencil,
+  Phone,
   Shirt,
   ShieldCheck,
   Store,
@@ -14,6 +15,7 @@ import {
 import { AppearanceMode } from '../types/models';
 import { useStore } from '../context/StoreContext';
 import { formatRemainingDuration } from '../licensing/licenseEngine';
+import { BUSINESS_INFO } from '../data/businessInfo';
 import { BrandWordmark, LanguageTogglePill, PrimaryButton } from '../components/CommonUI';
 
 const CONTACT_STORAGE_KEY = 'amishghar_contact_info_v1';
@@ -21,13 +23,15 @@ const CONTACT_STORAGE_KEY = 'amishghar_contact_info_v1';
 interface ContactInfo {
   hours: string;
   location: string;
+  phone: string;
   email: string;
 }
 
 const DEFAULT_CONTACT_INFO: ContactInfo = {
-  hours: 'Open daily · 9:00 AM – 10:00 PM',
-  location: 'Dhaka, Bangladesh',
-  email: 'hello@amishghar.app',
+  hours: BUSINESS_INFO.hours,
+  location: BUSINESS_INFO.fullAddress,
+  phone: BUSINESS_INFO.phonesDisplay,
+  email: BUSINESS_INFO.email,
 };
 
 function loadContactInfo(): ContactInfo {
@@ -35,12 +39,16 @@ function loadContactInfo(): ContactInfo {
     const raw = localStorage.getItem(CONTACT_STORAGE_KEY);
     if (!raw) return DEFAULT_CONTACT_INFO;
     const parsed = JSON.parse(raw) as Partial<ContactInfo>;
+    const rawLoc = typeof parsed.location === 'string' ? parsed.location.trim() : '';
+    const location =
+      rawLoc && rawLoc !== 'Dhaka, Bangladesh' ? rawLoc : DEFAULT_CONTACT_INFO.location;
     return {
       hours: typeof parsed.hours === 'string' && parsed.hours.trim() ? parsed.hours : DEFAULT_CONTACT_INFO.hours,
-      location:
-        typeof parsed.location === 'string' && parsed.location.trim()
-          ? parsed.location
-          : DEFAULT_CONTACT_INFO.location,
+      location,
+      phone:
+        typeof parsed.phone === 'string' && parsed.phone.trim()
+          ? parsed.phone
+          : DEFAULT_CONTACT_INFO.phone,
       email: typeof parsed.email === 'string' && parsed.email.trim() ? parsed.email : DEFAULT_CONTACT_INFO.email,
     };
   } catch {
@@ -99,11 +107,13 @@ export const AboutScreen: React.FC = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [draftHours, setDraftHours] = useState(contactInfo.hours);
   const [draftLocation, setDraftLocation] = useState(contactInfo.location);
+  const [draftPhone, setDraftPhone] = useState(contactInfo.phone);
   const [draftEmail, setDraftEmail] = useState(contactInfo.email);
 
   const openEditModal = () => {
     setDraftHours(contactInfo.hours);
     setDraftLocation(contactInfo.location);
+    setDraftPhone(contactInfo.phone);
     setDraftEmail(contactInfo.email);
     setShowEditModal(true);
   };
@@ -113,6 +123,7 @@ export const AboutScreen: React.FC = () => {
     const updated: ContactInfo = {
       hours: draftHours.trim() || DEFAULT_CONTACT_INFO.hours,
       location: draftLocation.trim() || DEFAULT_CONTACT_INFO.location,
+      phone: draftPhone.trim() || DEFAULT_CONTACT_INFO.phone,
       email: draftEmail.trim() || DEFAULT_CONTACT_INFO.email,
     };
     setContactInfo(updated);
@@ -141,11 +152,12 @@ export const AboutScreen: React.FC = () => {
         </div>
       </header>
 
-      {/* Dark Shop Overview Card with subtle amber glow */}
+      {/* Dark Shop Overview Card with subtle amber neon glow */}
       <div
-        className="mg-amber-promo-glow rounded-[20px] border border-[#E0A458]/50 p-5"
+        className="mg-neon-glow-subtle mg-stagger-in rounded-[20px] border border-[#E0A458]/50 p-5"
         style={{
           background: 'linear-gradient(135deg, #1A130E 0%, #332116 58%, #1A130E 100%)',
+          ['--mg-stagger' as string]: 0,
         }}
       >
         <div className="flex items-center gap-3.5">
@@ -154,11 +166,13 @@ export const AboutScreen: React.FC = () => {
           </div>
           <div className="min-w-0 flex-1">
             <BrandWordmark
-              text={isBn ? 'আমিশঘর' : 'AmishGhar'}
-              className="text-2xl text-[#F7F0E8]"
+              text={BUSINESS_INFO.fullTitle}
+              className="text-lg leading-snug text-[#F7F0E8]"
             />
             <p className="text-xs font-medium text-[#E0A458]">
-              {isBn ? 'ফ্যাশন ও আমিশ ফুড · ঢাকা' : 'Fashion & Amish Food · Dhaka'}
+              {isBn
+                ? 'ফ্যাশন ও আমিশ ফুড · মোহাম্মদপুর, ঢাকা-১২০৭'
+                : 'Fashion & Amish Food · Mohammadpur, Dhaka-1207'}
             </p>
           </div>
         </div>
@@ -191,7 +205,7 @@ export const AboutScreen: React.FC = () => {
       </div>
 
       {/* Visit & Contact with Edit Button + Empty ShopSoftware Row */}
-      <section className="space-y-2.5">
+      <section className="space-y-2.5 mg-stagger-in" style={{ ['--mg-stagger' as string]: 1 }}>
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
             {isBn ? 'ভিজিট ও যোগাযোগ' : 'Visit & Contact'}
@@ -205,16 +219,46 @@ export const AboutScreen: React.FC = () => {
             <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>
           </button>
         </div>
-        <div className="divide-y divide-[var(--mg-border)] overflow-hidden radius-card border border-mg bg-mg-surface">
+        <div className="mg-neon-card divide-y divide-[var(--mg-border)] overflow-hidden radius-card border border-mg bg-mg-surface">
+          <InfoRow
+            icon={<MapPin className="h-4 w-4" strokeWidth={1.75} />}
+            title={isBn ? 'ঠিকানা' : 'Address'}
+            subtitle={contactInfo.location}
+          />
+          <div className="flex items-start gap-3 px-4 py-3.5">
+            <span className="mt-0.5 shrink-0 text-mg-accent">
+              <Phone className="h-4 w-4" strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-mg-primary mg-wrap-anywhere">
+                {isBn ? 'ফোন' : 'Phone'}
+              </p>
+              {contactInfo.phone === DEFAULT_CONTACT_INFO.phone ? (
+                <div className="mt-1 flex flex-wrap gap-2">
+                  <a
+                    href={BUSINESS_INFO.primaryPhoneHref}
+                    className="mg-press inline-flex items-center rounded-full border border-[#E0A458]/40 bg-mg-surface-alt px-2.5 py-1 text-xs font-medium text-mg-primary tabular-nums hover:border-[#E0A458]"
+                  >
+                    {BUSINESS_INFO.primaryPhone}
+                  </a>
+                  <a
+                    href={BUSINESS_INFO.secondaryPhoneHref}
+                    className="mg-press inline-flex items-center rounded-full border border-[#E0A458]/40 bg-mg-surface-alt px-2.5 py-1 text-xs font-medium text-mg-primary tabular-nums hover:border-[#E0A458]"
+                  >
+                    {BUSINESS_INFO.secondaryPhone}
+                  </a>
+                </div>
+              ) : (
+                <p className="mt-0.5 text-xs leading-snug text-mg-secondary mg-wrap-anywhere tabular-nums">
+                  {contactInfo.phone}
+                </p>
+              )}
+            </div>
+          </div>
           <InfoRow
             icon={<Clock className="h-4 w-4" strokeWidth={1.75} />}
             title={isBn ? 'খোলার সময়' : 'Hours'}
             subtitle={contactInfo.hours}
-          />
-          <InfoRow
-            icon={<MapPin className="h-4 w-4" strokeWidth={1.75} />}
-            title={isBn ? 'অবস্থান' : 'Location'}
-            subtitle={contactInfo.location}
           />
           <InfoRow
             icon={<Mail className="h-4 w-4" strokeWidth={1.75} />}
@@ -402,12 +446,24 @@ export const AboutScreen: React.FC = () => {
 
             <label className="block space-y-1">
               <span className="text-xs font-medium text-mg-secondary">
-                {isBn ? 'অবস্থান' : 'Location'}
+                {isBn ? 'ঠিকানা' : 'Address'}
+              </span>
+              <textarea
+                rows={2}
+                value={draftLocation}
+                onChange={(e) => setDraftLocation(e.target.value)}
+                className="w-full rounded-xl border border-mg bg-mg-canvas px-3.5 py-2.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-mg-secondary">
+                {isBn ? 'ফোন' : 'Phone'}
               </span>
               <input
                 type="text"
-                value={draftLocation}
-                onChange={(e) => setDraftLocation(e.target.value)}
+                value={draftPhone}
+                onChange={(e) => setDraftPhone(e.target.value)}
                 className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
               />
             </label>
@@ -444,7 +500,7 @@ export const AboutScreen: React.FC = () => {
 };
 
 const StatTile: React.FC<{ value: string; label: string }> = ({ value, label }) => (
-  <div className="min-w-0 radius-card border border-mg bg-mg-surface px-2.5 py-3.5 text-center">
+  <div className="mg-neon-card min-w-0 radius-card border border-mg bg-mg-surface px-2.5 py-3.5 text-center">
     <p className="text-xl font-bold text-mg-primary tabular-nums">{value}</p>
     <p className="mt-0.5 truncate text-[11px] text-mg-secondary">{label}</p>
   </div>
@@ -455,7 +511,7 @@ const PillarCard: React.FC<{ icon: React.ReactNode; title: string; body: string 
   title,
   body,
 }) => (
-  <div className="min-w-0 radius-card border border-mg bg-mg-surface p-3.5">
+  <div className="mg-neon-card min-w-0 radius-card border border-mg bg-mg-surface p-3.5">
     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-mg-surface-alt text-mg-primary">
       {icon}
     </div>

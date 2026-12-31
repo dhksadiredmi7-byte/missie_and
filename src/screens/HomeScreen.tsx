@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { HOME_HERO_SLIDES } from '../data/repository';
 import { useStore } from '../context/StoreContext';
+import { BUSINESS_INFO } from '../data/businessInfo';
 import { EditorialArtwork } from '../components/EditorialArtwork';
 import {
   BrandWordmark,
@@ -256,7 +257,7 @@ export const HomeScreen: React.FC = () => {
       </section>
 
       {/* Newsletter Card */}
-      <section className="radius-modal border border-mg bg-mg-surface p-5 space-y-3.5">
+      <section className="mg-neon-card radius-modal border border-mg bg-mg-surface p-5 space-y-3.5">
         <div>
           <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
             {isBn ? 'আপডেট' : 'Shop Updates'}
@@ -285,9 +286,30 @@ export const HomeScreen: React.FC = () => {
       </section>
 
       {/* Footer */}
-      <footer className="flex flex-col items-center gap-2.5 border-t border-mg pt-5 pb-2 text-center">
-        <BrandWordmark text={isBn ? 'আমিশঘর' : 'AmishGhar'} className="text-lg text-mg-primary" />
-        <div className="flex items-center gap-5 text-xs text-mg-secondary">
+      <footer className="flex flex-col items-center gap-2.5 pt-4 pb-2 text-center">
+        <hr className="mg-neon-divider w-full mb-2" />
+        <BrandWordmark text={BUSINESS_INFO.fullTitle} className="text-base text-mg-primary" />
+        <p className="max-w-[360px] text-[11px] leading-relaxed text-mg-secondary mg-wrap-anywhere">
+          {BUSINESS_INFO.addressLine}
+          <span className="block font-medium text-mg-accent">
+            Plus Code: {BUSINESS_INFO.plusCode}
+          </span>
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-2 text-[11px]">
+          <a
+            href={BUSINESS_INFO.primaryPhoneHref}
+            className="mg-press rounded-full border border-[#E0A458]/35 bg-mg-surface px-3 py-1 font-medium text-mg-primary tabular-nums hover:border-[#E0A458]"
+          >
+            {BUSINESS_INFO.primaryPhone}
+          </a>
+          <a
+            href={BUSINESS_INFO.secondaryPhoneHref}
+            className="mg-press rounded-full border border-[#E0A458]/35 bg-mg-surface px-3 py-1 font-medium text-mg-primary tabular-nums hover:border-[#E0A458]"
+          >
+            {BUSINESS_INFO.secondaryPhone}
+          </a>
+        </div>
+        <div className="flex items-center gap-5 pt-1 text-xs text-mg-secondary">
           <button
             type="button"
             onClick={() => navigate({ name: 'static_info', kind: 'privacy' })}
@@ -310,7 +332,7 @@ export const HomeScreen: React.FC = () => {
             Contact
           </button>
         </div>
-        <p className="text-[11px] text-mg-secondary/80">© 2026 AmishGhar</p>
+        <p className="text-[11px] text-mg-secondary/80">© 2026 {BUSINESS_INFO.legalName}</p>
       </footer>
     </div>
   );
@@ -325,7 +347,7 @@ const QuickLinkCard: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="mg-press flex min-w-0 flex-col items-start overflow-hidden radius-card border border-mg bg-mg-surface p-3.5 text-left cursor-pointer"
+    className="mg-press mg-neon-card flex min-w-0 flex-col items-start overflow-hidden radius-card border border-mg bg-mg-surface p-3.5 text-left cursor-pointer"
   >
     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-mg-surface-alt text-mg-primary">
       {icon}

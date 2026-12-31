@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { CURRENCY_OPTIONS } from '../types/models';
 import { INITIAL_PRODUCTS, TRAVEL_POSTS } from '../data/repository';
+import { BUSINESS_INFO } from '../data/businessInfo';
 import { useStore } from '../context/StoreContext';
 import { EditorialArtwork } from '../components/EditorialArtwork';
 import { AnimatedCheckmark, PrimaryButton, SaveHeartButton, SimpleHeader } from '../components/CommonUI';
@@ -414,14 +415,27 @@ export const WorkWithMeScreen: React.FC = () => {
 
 export const StaticInfoScreen: React.FC<{ kind: 'privacy' | 'terms' | 'contact' }> = ({ kind }) => {
   const { goBack } = useStore();
-  let contactBody =
-    'Studio inquiries: hello@amishghar.app\nLocation: Dhaka, Bangladesh\nHours: Open daily · 9:00 AM – 10:00 PM';
+  let address: string = BUSINESS_INFO.fullAddress;
+  let phoneText: string = BUSINESS_INFO.phonesDisplay;
+  let email: string = BUSINESS_INFO.email;
+  let hours: string = BUSINESS_INFO.hours;
+
   if (kind === 'contact') {
     try {
       const raw = localStorage.getItem('amishghar_contact_info_v1');
       if (raw) {
-        const parsed = JSON.parse(raw) as { hours?: string; location?: string; email?: string };
-        contactBody = `Studio inquiries: ${parsed.email || 'hello@amishghar.app'}\nLocation: ${parsed.location || 'Dhaka, Bangladesh'}\nHours: ${parsed.hours || 'Open daily · 9:00 AM – 10:00 PM'}`;
+        const parsed = JSON.parse(raw) as {
+          hours?: string;
+          location?: string;
+          phone?: string;
+          email?: string;
+        };
+        if (parsed.location?.trim() && parsed.location.trim() !== 'Dhaka, Bangladesh') {
+          address = parsed.location.trim();
+        }
+        if (parsed.phone?.trim()) phoneText = parsed.phone.trim();
+        if (parsed.email?.trim()) email = parsed.email.trim();
+        if (parsed.hours?.trim()) hours = parsed.hours.trim();
       }
     } catch {
       // Use defaults
@@ -432,12 +446,12 @@ export const StaticInfoScreen: React.FC<{ kind: 'privacy' | 'terms' | 'contact' 
     kind === 'terms'
       ? {
           title: 'Terms of Use',
-          body: 'This web edition showcases the AmishGhar fashion, lifestyle, and Amish Food experience. All orders, newsletter subscriptions, and payments run locally in demo mode with no real charges.',
+          body: `This web edition showcases the ${BUSINESS_INFO.fullTitle} fashion, lifestyle, and Amish Food experience. All orders, newsletter subscriptions, and payments run locally in demo mode with no real charges.`,
         }
       : kind === 'contact'
       ? {
-          title: 'Contact',
-          body: contactBody,
+          title: 'Location & Contact',
+          body: '',
         }
       : {
           title: 'Privacy Policy',
@@ -448,11 +462,73 @@ export const StaticInfoScreen: React.FC<{ kind: 'privacy' | 'terms' | 'contact' 
     <div className="min-h-screen bg-mg-canvas pb-12">
       <div className="mx-auto max-w-2xl px-4 sm:px-6 space-y-4">
         <SimpleHeader title={content.title} onBack={goBack} />
-        <div className="radius-card border border-mg bg-mg-surface p-6">
-          <p className="whitespace-pre-line text-sm leading-relaxed text-mg-primary sm:text-base">
-            {content.body}
-          </p>
-        </div>
+        {kind === 'contact' ? (
+          <div className="mg-neon-card mg-neon-glow-subtle mg-stagger-in divide-y divide-[var(--mg-border)] overflow-hidden radius-card border border-[#E0A458]/40 bg-mg-surface">
+            <div className="p-5">
+              <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
+                {BUSINESS_INFO.banglaName}
+              </p>
+              <h2 className="mt-0.5 text-lg font-bold text-mg-primary">
+                {BUSINESS_INFO.fullTitle}
+              </h2>
+            </div>
+            <div className="flex items-start gap-3 px-5 py-4">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-mg-accent" strokeWidth={1.75} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-mg-primary">Address</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-mg-secondary mg-wrap-anywhere">
+                  {address}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 px-5 py-4">
+              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-mg-accent" strokeWidth={1.75} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-mg-primary">Phone</p>
+                {phoneText === BUSINESS_INFO.phonesDisplay ? (
+                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    <a
+                      href={BUSINESS_INFO.primaryPhoneHref}
+                      className="mg-press inline-flex items-center rounded-full border border-[#E0A458]/45 bg-mg-surface-alt px-3 py-1.5 text-xs font-semibold text-mg-primary tabular-nums hover:border-[#E0A458]"
+                    >
+                      {BUSINESS_INFO.primaryPhone}
+                    </a>
+                    <a
+                      href={BUSINESS_INFO.secondaryPhoneHref}
+                      className="mg-press inline-flex items-center rounded-full border border-[#E0A458]/45 bg-mg-surface-alt px-3 py-1.5 text-xs font-semibold text-mg-primary tabular-nums hover:border-[#E0A458]"
+                    >
+                      {BUSINESS_INFO.secondaryPhone}
+                    </a>
+                  </div>
+                ) : (
+                  <p className="mt-0.5 text-sm text-mg-secondary mg-wrap-anywhere tabular-nums">
+                    {phoneText}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-start gap-3 px-5 py-4">
+              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-mg-accent" strokeWidth={1.75} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-mg-primary">Hours</p>
+                <p className="mt-0.5 text-sm text-mg-secondary mg-wrap-anywhere">{hours}</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 px-5 py-4">
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-mg-accent" strokeWidth={1.75} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-mg-primary">Email</p>
+                <p className="mt-0.5 text-sm text-mg-secondary mg-wrap-anywhere">{email}</p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mg-neon-card mg-stagger-in radius-card border border-mg bg-mg-surface p-6">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-mg-primary sm:text-base">
+              {content.body}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
