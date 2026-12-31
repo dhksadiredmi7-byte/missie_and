@@ -27,7 +27,7 @@ const GoogleMark: React.FC = () => (
 );
 
 export const SignInScreen: React.FC = () => {
-  const { signInWithGoogle, authLoading, authError, clearAuthError } = useStore();
+  const { signInWithGoogle, signInWithEmail, sendPasswordReset, authLoading, authError, clearAuthError } = useStore();
   const [activeSlide, setActiveSlide] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,17 +50,17 @@ export const SignInScreen: React.FC = () => {
 
   const currentSlide = LOGIN_SLIDES[activeSlide];
 
-  const handleEmailSubmit = (e: React.FormEvent) => {
+  const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !email.includes('@')) {
       setFormNotice('Please enter a valid email address.');
       return;
     }
-    if (password.length < 4) {
-      setFormNotice('Please enter your password.');
+    if (password.length < 6) {
+      setFormNotice('Password must be at least 6 characters.');
       return;
     }
-    setFormNotice('Use Continue with Google to sign in, or enable Email/Password in Firebase Console.');
+    setFormNotice(null);\n    await signInWithEmail(email, password);
   };
 
   return (
@@ -279,7 +279,7 @@ export const SignInScreen: React.FC = () => {
             <h3 className="text-lg font-bold text-mg-primary">Reset password</h3>
             <p className="mt-1.5 text-xs leading-relaxed text-mg-secondary">
               {resetSent
-                ? `Reset instructions are available once Email/Password auth is enabled in Firebase Console for ${resetEmail || 'your account'}.`
+                ? `If an account exists for ${resetEmail}, a password reset email has been sent.`
                 : 'Enter the email address linked to your account.'}
             </p>
             {!resetSent ? (
@@ -299,9 +299,7 @@ export const SignInScreen: React.FC = () => {
                   >
                     Cancel
                   </button>
-                  <PrimaryButton onClick={() => setResetSent(true)} className="h-[44px] px-5 text-xs">
-                    Continue
-                  </PrimaryButton>
+                  <PrimaryButton onClick={async () => {\n                    if (!resetEmail.trim() || !resetEmail.includes('@')) { setFormNotice('Please enter a valid email address.'); return; }\n                    try { await sendPasswordReset(resetEmail); setResetSent(true); setFormNotice(null); } catch { setResetSent(false); }\n                  }} disabled={authLoading} className="h-[44px] px-5 text-xs">\n                    {authLoading ? 'Sending…' : 'Send reset email'}\n                  </PrimaryButton>
                 </div>
               </div>
             ) : (
