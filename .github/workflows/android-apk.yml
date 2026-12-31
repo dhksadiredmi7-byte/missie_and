@@ -53,13 +53,13 @@ jobs:
           content = gradle.read_text()
           build_number = int(os.environ["BUILD_NUMBER"])
           content, code_count = re.subn(
-              r'(?m)^(\\s*)versionCode\\s+\\d+',
+              r'(?m)^(\s*)versionCode\s+\\d+',
               lambda match: f"{match.group(1)}versionCode {build_number}",
               content,
               count=1,
           )
           content, name_count = re.subn(
-              r'''(?m)^(\\s*)versionName\\s+["'][^"']+["']''',
+              r'''(?m)^(\s*)versionName\s+["'][^"']+["']''',
               lambda match: f'{match.group(1)}versionName "1.0.{build_number}"',
               content,
               count=1,
