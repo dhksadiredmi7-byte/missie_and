@@ -26,28 +26,33 @@ export const EditorialArtwork: React.FC<EditorialArtworkProps> = ({
 
   const showImage = Boolean(imageUri && !imgFailed);
 
+  const mediaKey = `${imageUri ?? 'svg'}_${palette.motif}_${palette.startHex}`;
+
   return (
     <div
-      className={`relative overflow-hidden ${className}`}
+      className={`group relative overflow-hidden ${className}`}
       style={{
         background: `linear-gradient(145deg, ${palette.startHex} 0%, ${palette.midHex} 55%, ${palette.endHex} 100%)`,
       }}
     >
-      {showImage ? (
-        <img
-          src={imageUri}
-          alt={alt}
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
-          className={`h-full w-full object-cover ${kenBurns ? 'animate-ken-burns' : ''}`}
-        />
-      ) : (
-        <svg
-          viewBox="0 0 400 400"
-          preserveAspectRatio="xMidYMid slice"
-          className="h-full w-full"
-          aria-hidden="true"
-        >
+      <div key={mediaKey} className="mg-img-heavy-enter h-full w-full">
+        {showImage ? (
+          <img
+            src={imageUri}
+            alt={alt}
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className={`h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110 ${
+              kenBurns ? 'animate-ken-burns' : 'mg-img-heavy-motion'
+            }`}
+          />
+        ) : (
+          <svg
+            viewBox="0 0 400 400"
+            preserveAspectRatio="xMidYMid slice"
+            className="mg-img-heavy-motion h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110"
+            aria-hidden="true"
+          >
           <circle cx="312" cy="88" r="145" fill="rgba(255,255,255,0.16)" />
           <circle cx="72" cy="340" r="185" fill={palette.accentHex} fillOpacity="0.14" />
 
@@ -115,7 +120,10 @@ export const EditorialArtwork: React.FC<EditorialArtworkProps> = ({
             <circle cx="200" cy="192" r="96" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="2" />
           )}
         </svg>
-      )}
+        )}
+      </div>
+
+      <span aria-hidden="true" className="mg-img-sheen" />
 
       {darkBottomScrim && (
         <div
