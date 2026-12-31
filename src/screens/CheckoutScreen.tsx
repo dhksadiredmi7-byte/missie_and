@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
 import { DELIVERY_METHODS, OrderRecord, PAYMENT_METHODS } from '../types/models';
 import { useStore } from '../context/StoreContext';
-import { PrimaryButton, SimpleHeader, SlideToPayBar } from '../components/CommonUI';
+import { AnimatedCheckmark, PrimaryButton, SimpleHeader, SlideToPayBar } from '../components/CommonUI';
 
 export const CheckoutScreen: React.FC = () => {
   const {
@@ -29,8 +28,8 @@ export const CheckoutScreen: React.FC = () => {
     return (
       <div className="flex min-h-screen items-center justify-center bg-mg-canvas p-6">
         <div className="w-full max-w-md space-y-5 text-center">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#E4F1E9] text-[#2E6B47]">
-            <CheckCircle2 className="h-11 w-11" />
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#E4F1E9] text-[#2E6B47] mg-stagger-in">
+            <AnimatedCheckmark className="h-11 w-11" />
           </div>
           <h1 className="font-display text-3xl font-bold text-mg-primary">Order confirmed</h1>
           <p className="text-sm text-mg-secondary sm:text-base">

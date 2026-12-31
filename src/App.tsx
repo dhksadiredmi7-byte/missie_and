@@ -15,6 +15,8 @@ import { BagScreen } from './screens/BagScreen';
 import { CheckoutScreen } from './screens/CheckoutScreen';
 import { AboutScreen } from './screens/AboutScreen';
 import { BrandSettingsScreen } from './screens/BrandSettingsScreen';
+import { LicenseAdminScreen } from './screens/LicenseAdminScreen';
+import { LicenseGate } from './components/LicenseGate';
 import {
   CurrencyScreen,
   NotificationsScreen,
@@ -26,7 +28,19 @@ import {
 } from './screens/SecondaryScreens';
 
 const RouterView: React.FC = () => {
-  const { route, toastMessage, clearToast } = useStore();
+  const { authReady, route, toastMessage, clearToast } = useStore();
+
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-mg-canvas text-mg-primary">
+        <div className="text-center space-y-2">
+          <p className="font-display text-2xl font-bold">AmishGhar</p>
+          <p className="text-xs text-mg-secondary">Loading your account…</p>
+          <div className="mx-auto mt-2 h-1.5 w-32 rounded-full mg-shimmer" aria-hidden="true" />
+        </div>
+      </div>
+    );
+  }
 
   const renderScreen = () => {
     switch (route.name) {
@@ -70,6 +84,8 @@ const RouterView: React.FC = () => {
         return <CurrencyScreen />;
       case 'work_with_me':
         return <WorkWithMeScreen />;
+      case 'license_admin':
+        return <LicenseAdminScreen />;
       case 'static_info':
         return <StaticInfoScreen kind={route.kind} />;
       default:
@@ -77,25 +93,31 @@ const RouterView: React.FC = () => {
     }
   };
 
-  return (
-    <AppShell>
-      {renderScreen()}
+  const routeKey = JSON.stringify(route);
 
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          onClick={clearToast}
-          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full px-5 py-2.5 text-xs font-semibold shadow-xl md:bottom-8 cursor-pointer"
-          style={{
-            backgroundColor: 'var(--mg-primary)',
-            color: 'var(--mg-on-primary)',
-          }}
-        >
-          {toastMessage}
+  return (
+    <LicenseGate>
+      <AppShell>
+        <div key={routeKey} className="mg-screen-enter">
+          {renderScreen()}
         </div>
-      )}
-    </AppShell>
+
+        {toastMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            onClick={clearToast}
+            className="fixed bottom-24 left-1/2 z-50 w-max max-w-[380px] -translate-x-1/2 rounded-full px-5 py-2.5 text-center text-xs font-semibold shadow-xl cursor-pointer mg-wrap-anywhere"
+            style={{
+              backgroundColor: 'var(--mg-primary)',
+              color: 'var(--mg-on-primary)',
+            }}
+          >
+            {toastMessage}
+          </div>
+        )}
+      </AppShell>
+    </LicenseGate>
   );
 };
 

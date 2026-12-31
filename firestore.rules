@@ -1,0 +1,419 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all at root
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable helpers (strict, bounded, zero blanket auth reads)
+    // ------------------------------------------------------------------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isOwner(userId) && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'dhksadiredmi7@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidHex(val) {
+      return val is string && val.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidEmail(val) {
+      return val is string
+        && val.size() >= 3
+        && val.size() <= 120
+        && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    // Server-time license gate evaluated strictly against Firestore request.time
+    function hasActiveLicense(userId) {
+      return isOwnerAdmin() || (
+        exists(/databases/$(database)/documents/licenses/$(userId))
+        && get(/databases/$(database)/documents/licenses/$(userId)).data.status == 'ACTIVE'
+        && (
+          get(/databases/$(database)/documents/licenses/$(userId)).data.plan == 'PERMANENT'
+          || get(/databases/$(database)/documents/licenses/$(userId)).data.expiresAt > request.time
+        )
+      );
+    }
+
+    function isFreshServerAnchor(userId) {
+      return exists(/databases/$(database)/documents/licenseChecks/$(userId))
+        && get(/databases/$(database)/documents/licenseChecks/$(userId)).data.checkedAt is timestamp
+        && get(/databases/$(database)/documents/licenseChecks/$(userId)).data.checkedAt <= request.time
+        && get(/databases/$(database)/documents/licenseChecks/$(userId)).data.checkedAt >= request.time - duration.value(5, 'm');
+    }
+
+    function isValidLicenseCheck(data, userId) {
+      return data.keys().hasAll(['userId', 'checkedAt'])
+        && data.keys().hasOnly(['userId', 'checkedAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.checkedAt is timestamp && data.checkedAt == request.time;
+    }
+
+    function isValidLicenseBase(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'email', 'displayName', 'status', 'plan',
+          'activatedAt', 'expiresAt', 'trialExtensions', 'notes',
+          'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'email', 'displayName', 'status', 'plan',
+          'activatedAt', 'expiresAt', 'trialExtensions', 'notes',
+          'updatedAt', 'updatedBy'
+        ])
+        && data.userId is string && data.userId == userId
+        && isValidEmail(data.email)
+        && isValidString(data.displayName, 1, 80)
+        && data.status in ['ACTIVE', 'SUSPENDED']
+        && data.plan in ['TRIAL', 'PERMANENT']
+        && data.activatedAt is timestamp
+        && data.expiresAt is timestamp
+        && data.trialExtensions is int && data.trialExtensions >= 0 && data.trialExtensions <= 1000
+        && isValidString(data.notes, 0, 300)
+        && data.updatedAt is timestamp && data.updatedAt == request.time
+        && isValidString(data.updatedBy, 1, 120) && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidClientTrialActivation(data, userId) {
+      return isValidLicenseBase(data, userId)
+        && data.userId == request.auth.uid
+        && data.email == request.auth.token.email
+        && data.status == 'ACTIVE'
+        && data.plan == 'TRIAL'
+        && data.trialExtensions == 0
+        && data.activatedAt == request.time
+        && isFreshServerAnchor(userId)
+        && data.expiresAt == get(/databases/$(database)/documents/licenseChecks/$(userId)).data.checkedAt + duration.value(7, 'd')
+        && data.expiresAt <= request.time + duration.value(7, 'd');
+    }
+
+    function isValidLicenseEvent(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'action', 'actorUid', 'actorEmail',
+          'note', 'previousExpiresAt', 'newExpiresAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'action', 'actorUid', 'actorEmail',
+          'note', 'previousExpiresAt', 'newExpiresAt', 'createdAt'
+        ])
+        && data.userId is string && data.userId == userId
+        && data.action in ['ACTIVATED', 'EXTENDED', 'SUSPENDED', 'REACTIVATED', 'GRANTED_PERMANENT', 'REVOKED_PERMANENT']
+        && data.actorUid is string && data.actorUid == request.auth.uid
+        && isValidEmail(data.actorEmail) && data.actorEmail == request.auth.token.email
+        && isValidString(data.note, 0, 300)
+        && data.previousExpiresAt is timestamp
+        && data.newExpiresAt is timestamp
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidPalette(p) {
+      return p is map
+        && p.keys().hasAll(['startHex', 'midHex', 'endHex', 'accentHex', 'motif'])
+        && p.keys().hasOnly(['startHex', 'midHex', 'endHex', 'accentHex', 'motif'])
+        && isValidHex(p.startHex)
+        && isValidHex(p.midHex)
+        && isValidHex(p.endHex)
+        && isValidHex(p.accentHex)
+        && isValidString(p.motif, 1, 30);
+    }
+
+    function isValidBrandConfig(cfg) {
+      return cfg is map
+        && cfg.keys().hasAll(['presetName', 'primaryHex', 'secondaryHex', 'tintHex', 'glowPercent', 'roundnessPt', 'headingFont'])
+        && cfg.keys().hasOnly(['presetName', 'primaryHex', 'secondaryHex', 'tintHex', 'glowPercent', 'roundnessPt', 'headingFont'])
+        && isValidString(cfg.presetName, 1, 40)
+        && isValidHex(cfg.primaryHex)
+        && isValidHex(cfg.secondaryHex)
+        && isValidHex(cfg.tintHex)
+        && cfg.glowPercent is number && cfg.glowPercent >= 0 && cfg.glowPercent <= 40
+        && cfg.roundnessPt is number && cfg.roundnessPt >= 8 && cfg.roundnessPt <= 28
+        && cfg.headingFont in ['PLAYFAIR', 'FRAUNCES', 'JAKARTA'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'initials', 'addressLine', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'initials', 'addressLine', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && isValidString(data.name, 1, 80)
+        && isValidEmail(data.email)
+        && isValidString(data.initials, 1, 4)
+        && isValidString(data.addressLine, 0, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'language', 'appearanceMode', 'currency',
+          'newsletterSubscribed', 'biometricEnabled',
+          'pushVlogs', 'pushRestocks', 'pushOrders',
+          'brandConfig', 'savedLookIds', 'savedPostIds',
+          'savedProductIds', 'savedFoodIds', 'cart', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'language', 'appearanceMode', 'currency',
+          'newsletterSubscribed', 'biometricEnabled',
+          'pushVlogs', 'pushRestocks', 'pushOrders',
+          'brandConfig', 'savedLookIds', 'savedPostIds',
+          'savedProductIds', 'savedFoodIds', 'cart', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.language in ['EN', 'BN']
+        && data.appearanceMode in ['SYSTEM', 'LIGHT', 'DARK']
+        && data.currency in ['USD', 'EUR', 'GBP', 'AUD', 'JPY']
+        && data.newsletterSubscribed is bool
+        && data.biometricEnabled is bool
+        && data.pushVlogs is bool
+        && data.pushRestocks is bool
+        && data.pushOrders is bool
+        && isValidBrandConfig(data.brandConfig)
+        && data.savedLookIds is list && data.savedLookIds.size() <= 200
+        && data.savedPostIds is list && data.savedPostIds.size() <= 200
+        && data.savedProductIds is list && data.savedProductIds.size() <= 200
+        && data.savedFoodIds is list && data.savedFoodIds.size() <= 200
+        && data.cart is list && data.cart.size() <= 50
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidOrder(data, userId) {
+      return data.keys().hasAll(['userId', 'orderCode', 'date', 'status', 'itemsSummary', 'totalUsd', 'itemCount', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'orderCode', 'date', 'status', 'itemsSummary', 'totalUsd', 'itemCount', 'createdAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && isValidString(data.orderCode, 1, 32)
+        && isValidString(data.date, 1, 40)
+        && data.status in ['Processing', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled']
+        && isValidString(data.itemsSummary, 1, 300)
+        && data.totalUsd is number && data.totalUsd >= 0 && data.totalUsd <= 1000000
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 500
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidNotification(data, userId) {
+      return data.keys().hasAll(['userId', 'title', 'body', 'timeAgo', 'isUnread', 'routeHint', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'body', 'timeAgo', 'isUnread', 'routeHint', 'createdAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && isValidString(data.title, 1, 100)
+        && isValidString(data.body, 1, 300)
+        && isValidString(data.timeAgo, 1, 40)
+        && data.isUnread is bool
+        && isValidString(data.routeHint, 0, 40)
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function hasValidOptionalImageUri(data) {
+      return !('imageUri' in data)
+        || (data.imageUri is string && data.imageUri.size() <= 500 && data.imageUri.matches('^https://.{1,492}$'));
+    }
+
+    function isValidCloth(data, userId) {
+      return data.keys().hasAll(['userId', 'title', 'category', 'season', 'date', 'likes', 'stylingNote', 'productIds', 'palette', 'heightRatio', 'priceTaka', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'category', 'season', 'date', 'likes', 'stylingNote', 'productIds', 'palette', 'heightRatio', 'priceTaka', 'imageUri', 'createdAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && isValidString(data.title, 1, 100)
+        && data.category in ['Men', 'Women', 'Everyday', 'Travel', 'Evening', 'Work']
+        && isValidString(data.season, 1, 40)
+        && isValidString(data.date, 1, 40)
+        && isValidString(data.likes, 1, 40)
+        && isValidString(data.stylingNote, 0, 500)
+        && data.productIds is list && data.productIds.size() <= 20
+        && isValidPalette(data.palette)
+        && data.heightRatio is number && data.heightRatio >= 0.5 && data.heightRatio <= 2.5
+        && data.priceTaka is number && data.priceTaka >= 0 && data.priceTaka <= 1000000
+        && hasValidOptionalImageUri(data)
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidFood(data, userId) {
+      return data.keys().hasAll(['userId', 'name', 'category', 'priceTaka', 'prepInfo', 'description', 'palette', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'name', 'category', 'priceTaka', 'prepInfo', 'description', 'palette', 'imageUri', 'createdAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && isValidString(data.name, 1, 100)
+        && data.category in ['Traditional', 'Snacks', 'Sweets', 'Drinks']
+        && data.priceTaka is number && data.priceTaka >= 0 && data.priceTaka <= 1000000
+        && isValidString(data.prepInfo, 1, 100)
+        && isValidString(data.description, 0, 500)
+        && isValidPalette(data.palette)
+        && hasValidOptionalImageUri(data)
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    // ------------------------------------------------------------------
+    // /admins/{uid} — Managed externally via Console / Admin SDK only
+    // ------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isOwnerAdmin());
+      allow list: if isOwnerAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // /licenseChecks/{userId} — Authoritative server-time anchor
+    // ------------------------------------------------------------------
+    match /licenseChecks/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isOwnerAdmin());
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidLicenseCheck(request.resource.data, userId);
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidLicenseCheck(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedAt']);
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // /licenses/{userId} — Remote licensing (7-day trial, suspend, renew, permanent)
+    // ------------------------------------------------------------------
+    match /licenses/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isOwnerAdmin());
+      allow list: if isOwnerAdmin();
+      allow create: if isValidId(userId) && (
+        (isVerifiedOwner(userId) && isValidClientTrialActivation(request.resource.data, userId))
+        || (isOwnerAdmin() && isValidLicenseBase(request.resource.data, userId))
+      );
+      allow update: if isValidId(userId)
+        && isOwnerAdmin()
+        && isValidLicenseBase(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.activatedAt == resource.data.activatedAt
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'plan', 'expiresAt', 'trialExtensions', 'notes', 'updatedAt', 'updatedBy']);
+      allow delete: if false;
+
+      // Immutable append-only audit log
+      match /events/{eventId} {
+        allow get: if isValidId(userId) && isValidId(eventId) && (isOwner(userId) || isOwnerAdmin());
+        allow list: if isOwner(userId) || isOwnerAdmin();
+        allow create: if isValidId(userId)
+          && isValidId(eventId)
+          && isValidLicenseEvent(request.resource.data, userId)
+          && (
+            isOwnerAdmin()
+            || (
+              isVerifiedOwner(userId)
+              && eventId == 'activation'
+              && request.resource.data.action == 'ACTIVATED'
+            )
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{userId} — Private profile & PII (always accessible for auth)
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isOwnerAdmin());
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'email', 'initials', 'addressLine', 'updatedAt']);
+      allow delete: if false;
+
+      // /users/{userId}/settings/preferences (writes gated by active license)
+      match /settings/preferences {
+        allow get: if isOwner(userId);
+        allow list: if false;
+        allow create: if isVerifiedOwner(userId)
+          && hasActiveLicense(userId)
+          && isValidPreferences(request.resource.data, userId);
+        allow update: if isVerifiedOwner(userId)
+          && hasActiveLicense(userId)
+          && isValidPreferences(request.resource.data, userId)
+          && request.resource.data.userId == resource.data.userId;
+        allow delete: if isVerifiedOwner(userId) && hasActiveLicense(userId);
+      }
+
+      // /users/{userId}/orders/{orderId} (gated by active license)
+      match /orders/{orderId} {
+        allow get: if isValidId(orderId) && isOwner(userId) && hasActiveLicense(userId);
+        allow list: if isOwner(userId) && hasActiveLicense(userId);
+        allow create: if isVerifiedOwner(userId)
+          && hasActiveLicense(userId)
+          && isValidId(orderId)
+          && isValidOrder(request.resource.data, userId);
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && hasActiveLicense(userId);
+      }
+
+      // /users/{userId}/notifications/{notificationId} (gated by active license)
+      match /notifications/{notificationId} {
+        allow get: if isValidId(notificationId) && isOwner(userId) && hasActiveLicense(userId);
+        allow list: if isOwner(userId) && hasActiveLicense(userId);
+        allow create: if isVerifiedOwner(userId)
+          && hasActiveLicense(userId)
+          && isValidId(notificationId)
+          && isValidNotification(request.resource.data, userId);
+        allow update: if isVerifiedOwner(userId)
+          && hasActiveLicense(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isUnread'])
+          && request.resource.data.isUnread is bool;
+        allow delete: if isVerifiedOwner(userId) && hasActiveLicense(userId);
+      }
+
+      // /users/{userId}/clothes/{itemId} (gated by active license)
+      match /clothes/{itemId} {
+        allow get: if isValidId(itemId) && isOwner(userId) && hasActiveLicense(userId);
+        allow list: if isOwner(userId) && hasActiveLicense(userId);
+        allow create: if isVerifiedOwner(userId)
+          && hasActiveLicense(userId)
+          && isValidId(itemId)
+          && isValidCloth(request.resource.data, userId);
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && hasActiveLicense(userId);
+      }
+
+      // /users/{userId}/foods/{itemId} (gated by active license)
+      match /foods/{itemId} {
+        allow get: if isValidId(itemId) && isOwner(userId) && hasActiveLicense(userId);
+        allow list: if isOwner(userId) && hasActiveLicense(userId);
+        allow create: if isVerifiedOwner(userId)
+          && hasActiveLicense(userId)
+          && isValidId(itemId)
+          && isValidFood(request.resource.data, userId);
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && hasActiveLicense(userId);
+      }
+    }
+  }
+}

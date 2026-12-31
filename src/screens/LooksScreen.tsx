@@ -1,13 +1,22 @@
 import React from 'react';
 import { useStore } from '../context/StoreContext';
 import { EditorialArtwork } from '../components/EditorialArtwork';
-import { FilterButtonRow, SaveHeartButton } from '../components/CommonUI';
+import { FilterButtonRow, SaveHeartButton, ScreenHeader } from '../components/CommonUI';
 
-const FILTERS = ['All', 'Men', 'Women', 'Everyday', 'Travel', 'Evening', 'Work'];
+const FILTERS = ['All', 'Men', 'Women', 'Everyday', 'Work'];
 
 export const LooksScreen: React.FC = () => {
-  const { clothesList, lookFilter, setLookFilter, savedLookIds, toggleSaveLook, navigate } =
-    useStore();
+  const {
+    language,
+    setLanguage,
+    clothesList,
+    lookFilter,
+    setLookFilter,
+    savedLookIds,
+    toggleSaveLook,
+    navigate,
+  } = useStore();
+  const isBn = language === 'BN';
 
   const filtered =
     lookFilter === 'All'
@@ -15,59 +24,67 @@ export const LooksScreen: React.FC = () => {
       : clothesList.filter((item) => item.category.toLowerCase() === lookFilter.toLowerCase());
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-            AmishGhar Clothes
-          </p>
-          <h1 className="font-display mt-1 text-3xl font-bold text-mg-primary sm:text-4xl">
-            Looks
-          </h1>
-          <p className="mt-1 text-sm text-mg-secondary">
-            {filtered.length} outfits · every piece to shop
-          </p>
-        </div>
+    <div className="space-y-5">
+      <ScreenHeader
+        eyebrow={isBn ? 'আমিশঘর পোশাক' : 'AmishGhar Clothes'}
+        title={isBn ? 'লুকস' : 'Looks'}
+        subtitle={
+          isBn
+            ? `${filtered.length}টি পোশাক · প্রতিটি ৳১০০`
+            : `${filtered.length} outfits · every piece to shop`
+        }
+        isBn={isBn}
+        onToggleLanguage={() => setLanguage(isBn ? 'EN' : 'BN')}
+      />
 
-        {/* Curated Drop Flat-Rate Banner */}
-        <div
-          className="flex items-center justify-between gap-6 radius-modal border border-[#E0A458]/45 px-6 py-4 lg:min-w-[360px]"
-          style={{
-            background: 'linear-gradient(90deg, #1A130E 0%, #3B2415 55%, #1A130E 100%)',
-          }}
-        >
-          <div>
-            <p className="text-[10px] font-semibold tracking-wider text-[#E0A458] uppercase">
-              Curated Drop
-            </p>
-            <p className="font-display text-lg font-semibold text-[#FBF7F1]">
-              Every look. Flat rate.
-            </p>
-            <p className="text-xs text-[#D6C7B2]">Men &amp; Women essentials.</p>
-          </div>
-          <span className="font-display text-3xl font-bold text-[#E0A458] tabular-nums">৳100</span>
+      {/* Curated Drop Flat-Rate Banner */}
+      <div
+        className="mg-drop-banner mg-stagger-in flex items-center justify-between gap-4 rounded-[18px] border border-[#E0A458]/50 px-4 py-3.5"
+        style={{
+          background: 'linear-gradient(90deg, #1A130E 0%, #3B2415 55%, #1A130E 100%)',
+          ['--mg-stagger' as string]: 0,
+        }}
+      >
+        <span aria-hidden="true" className="mg-drop-sheen" />
+        <div className="relative z-10 min-w-0 flex-1">
+          <p className="text-[10px] font-semibold tracking-wider text-[#FFCA7A] uppercase">
+            {isBn ? 'কিউরেটেড ড্রপ' : 'Curated Drop'}
+          </p>
+          <p className="mt-0.5 text-[15px] font-bold text-[#F7F0E8]">
+            {isBn ? 'সব পোশাক ফ্ল্যাট রেট' : 'Every look. Flat rate.'}
+          </p>
+          <p className="text-[11px] text-[#D6C7B2]">
+            {isBn ? 'ছেলে ও মেয়েদের কালেকশন।' : 'Men & Women essentials.'}
+          </p>
         </div>
+        <span className="mg-drop-price relative z-10 shrink-0 text-2xl font-bold text-[#E0A458] tabular-nums">
+          ৳100
+        </span>
       </div>
 
       <FilterButtonRow items={FILTERS} selected={lookFilter} onSelect={setLookFilter} />
 
       {filtered.length === 0 ? (
-        <div className="radius-card border border-mg bg-mg-surface p-10 text-center">
-          <p className="font-display text-xl font-semibold text-mg-primary">No looks in {lookFilter} yet</p>
-          <p className="mt-1 text-sm text-mg-secondary">
-            Try switching filters or add a new clothing piece from the Add tab.
+        <div className="radius-card border border-mg bg-mg-surface p-8 text-center">
+          <p className="text-base font-bold text-mg-primary">
+            {isBn ? `${lookFilter}-এ কোনো পোশাক নেই` : `No looks in ${lookFilter} yet`}
+          </p>
+          <p className="mt-1 text-xs text-mg-secondary">
+            {isBn
+              ? 'অন্য ক্যাটাগরি দেখুন অথবা Add ট্যাব থেকে যোগ করুন।'
+              : 'Try switching filters or add a new clothing piece from the Add tab.'}
           </p>
           <button
             type="button"
             onClick={() => navigate({ name: 'add' })}
-            className="mt-4 rounded-full border border-mg bg-mg-surface-alt px-5 py-2 text-xs font-semibold text-mg-primary cursor-pointer"
+            className="mg-press mt-4 rounded-full border border-mg bg-mg-surface-alt px-4 py-2 text-xs font-semibold text-mg-primary cursor-pointer"
           >
-            Add Clothes
+            {isBn ? 'পোশাক যোগ করুন' : 'Add Clothes'}
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6">
-          {filtered.map((look) => {
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
+          {filtered.map((look, idx) => {
             const isSaved = savedLookIds.includes(look.id);
             return (
               <div
@@ -78,33 +95,37 @@ export const LooksScreen: React.FC = () => {
                 onKeyDown={(e) =>
                   e.key === 'Enter' && navigate({ name: 'look_detail', lookId: look.id })
                 }
-                className="group overflow-hidden radius-card border border-mg bg-mg-surface transition hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
+                className="mg-press mg-stagger-in min-w-0 overflow-hidden radius-card border border-mg bg-mg-surface cursor-pointer"
+                style={{ ['--mg-stagger' as string]: Math.min(idx + 1, 12) }}
               >
                 <div className="relative aspect-[3/4] w-full overflow-hidden">
                   <EditorialArtwork
                     palette={look.palette}
                     imageUri={look.imageUri}
                     alt={look.title}
-                    className="h-full w-full transition duration-500 group-hover:scale-105"
+                    className="h-full w-full"
                   />
+                  <span className="absolute left-2 top-2 rounded-full bg-[#1B130E]/80 px-2 py-0.5 text-[10px] font-bold text-[#FFCA7A] tabular-nums">
+                    ৳{look.priceTaka}
+                  </span>
                   <SaveHeartButton
                     isSaved={isSaved}
                     onToggle={() => toggleSaveLook(look.id)}
-                    className="absolute right-3 top-3"
+                    className="absolute right-2 top-2"
                   />
                 </div>
-                <div className="p-3.5 sm:p-4">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h2 className="truncate text-sm font-semibold text-mg-primary sm:text-base">
-                      {look.title}
-                    </h2>
-                    <span className="shrink-0 text-sm font-bold text-mg-accent tabular-nums">
+                <div className="p-3">
+                  <h2 className="truncate text-[13px] font-semibold text-mg-primary">
+                    {look.title}
+                  </h2>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <p className="min-w-0 truncate text-[11px] text-mg-secondary">
+                      {look.category} · {look.season}
+                    </p>
+                    <span className="shrink-0 text-xs font-bold text-mg-accent tabular-nums">
                       ৳{look.priceTaka}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-mg-secondary">
-                    {look.category} · {look.season}
-                  </p>
                 </div>
               </div>
             );

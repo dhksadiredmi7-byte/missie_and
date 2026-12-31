@@ -41,51 +41,49 @@ export const LookDetailScreen: React.FC<{ lookId: string }> = ({ lookId }) => {
   };
 
   return (
-    <div className="min-h-screen bg-mg-canvas pb-16">
-      <div className="mx-auto max-w-5xl lg:grid lg:grid-cols-12 lg:gap-10 lg:px-6 lg:pt-8">
-        {/* Hero Image Column */}
-        <div className="relative h-[420px] lg:col-span-6 lg:h-[620px] lg:overflow-hidden lg:radius-modal">
-          <EditorialArtwork
-            palette={look.palette}
-            imageUri={look.imageUri}
-            alt={look.title}
-            darkBottomScrim
-            className="h-full w-full"
-          />
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 sm:p-5">
-            <GlassIconButton onClick={goBack} ariaLabel="Go back">
-              <ArrowLeft className="h-5 w-5" />
+    <div className="min-h-[100dvh] bg-mg-canvas pb-12">
+      {/* Hero Image */}
+      <div className="relative h-[360px] w-full overflow-hidden">
+        <EditorialArtwork
+          palette={look.palette}
+          imageUri={look.imageUri}
+          alt={look.title}
+          darkBottomScrim
+          className="h-full w-full"
+        />
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
+          <GlassIconButton onClick={goBack} ariaLabel="Go back">
+            <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={1.75} />
+          </GlassIconButton>
+          <div className="flex items-center gap-2">
+            <GlassIconButton onClick={handleShare} ariaLabel="Share look">
+              <Share2 className="h-4 w-4" strokeWidth={1.75} />
             </GlassIconButton>
-            <div className="flex items-center gap-2.5">
-              <GlassIconButton onClick={handleShare} ariaLabel="Share look">
-                <Share2 className="h-4 w-4" />
-              </GlassIconButton>
-              <GlassIconButton onClick={() => toggleSaveLook(look.id)} ariaLabel="Save look">
-                <Heart
-                  className="h-4 w-4"
-                  style={{
-                    color: isSaved ? 'var(--mg-badge-alert)' : 'currentColor',
-                    fill: isSaved ? 'var(--mg-badge-alert)' : 'transparent',
-                  }}
-                />
-              </GlassIconButton>
-            </div>
-          </div>
-          <div className="absolute bottom-5 left-5 text-xs font-semibold tracking-wider text-[#FBF7F1] uppercase">
-            ৳{look.priceTaka} · {look.category} · {look.season}
+            <GlassIconButton onClick={() => toggleSaveLook(look.id)} ariaLabel="Save look">
+              <Heart
+                strokeWidth={1.75}
+                className="h-4 w-4"
+                style={{
+                  color: isSaved ? 'var(--mg-badge-alert)' : 'currentColor',
+                  fill: isSaved ? 'var(--mg-badge-alert)' : 'transparent',
+                }}
+              />
+            </GlassIconButton>
           </div>
         </div>
+        <div className="absolute bottom-4 left-4 text-xs font-semibold tracking-wider text-[#F7F0E8] uppercase">
+          ৳{look.priceTaka} · {look.category} · {look.season}
+        </div>
+      </div>
 
-        {/* Content Column */}
-        <div className="space-y-6 px-5 pt-6 lg:col-span-6 lg:px-0 lg:pt-2">
-          <div>
-            <h1 className="font-display text-3xl font-bold text-mg-primary sm:text-4xl">
-              {look.title}
-            </h1>
-            <p className="mt-1.5 text-sm text-mg-secondary">
-              {look.date} · {look.likes}
-            </p>
-          </div>
+      {/* Content */}
+      <div className="space-y-5 px-4 pt-5 sm:px-5">
+        <div>
+          <h1 className="text-2xl font-bold text-mg-primary mg-wrap-anywhere">{look.title}</h1>
+          <p className="mt-1 text-xs text-mg-secondary">
+            {look.date} · {look.likes}
+          </p>
+        </div>
 
           <div className="radius-card border border-mg bg-mg-surface p-5">
             <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
@@ -150,7 +148,6 @@ export const LookDetailScreen: React.FC<{ lookId: string }> = ({ lookId }) => {
             </div>
           </div>
         </div>
-      </div>
     </div>
   );
 };

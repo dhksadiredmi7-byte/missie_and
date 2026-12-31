@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Check, CheckCircle2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { CURRENCY_OPTIONS } from '../types/models';
 import { INITIAL_PRODUCTS, TRAVEL_POSTS } from '../data/repository';
 import { useStore } from '../context/StoreContext';
 import { EditorialArtwork } from '../components/EditorialArtwork';
-import { PrimaryButton, SaveHeartButton, SimpleHeader } from '../components/CommonUI';
+import { AnimatedCheckmark, PrimaryButton, SaveHeartButton, SimpleHeader } from '../components/CommonUI';
 
 export const SavedScreen: React.FC = () => {
   const {
@@ -145,8 +145,20 @@ export const OrdersScreen: React.FC = () => {
     <div className="min-h-screen bg-mg-canvas pb-12">
       <div className="mx-auto max-w-2xl px-4 sm:px-6 space-y-4">
         <SimpleHeader title="Orders" onBack={goBack} />
-        {orders.map((order) => (
-          <div key={order.id} className="radius-card border border-mg bg-mg-surface p-5 space-y-2">
+        {orders.length === 0 && (
+          <div className="radius-card border border-mg bg-mg-surface p-10 text-center">
+            <p className="font-display text-xl font-bold text-mg-primary">No orders yet</p>
+            <p className="mt-1 text-sm text-mg-secondary">
+              Your placed demo orders will appear here and sync with your account.
+            </p>
+          </div>
+        )}
+        {orders.map((order, idx) => (
+          <div
+            key={order.id}
+            className="radius-card border border-mg bg-mg-surface p-5 space-y-2 mg-stagger-in"
+            style={{ ['--mg-stagger' as string]: Math.min(idx, 10) }}
+          >
             <div className="flex items-center justify-between">
               <span className="text-base font-bold text-mg-primary tabular-nums">{order.id}</span>
               <span className="text-xs font-semibold text-mg-accent">{order.status}</span>
@@ -200,14 +212,24 @@ export const NotificationsScreen: React.FC = () => {
           }
         />
 
-        {notifications.map((n) => (
+        {notifications.length === 0 && (
+          <div className="radius-card border border-mg bg-mg-surface p-10 text-center">
+            <p className="font-display text-xl font-bold text-mg-primary">All caught up</p>
+            <p className="mt-1 text-sm text-mg-secondary">
+              Order updates and store alerts will appear here.
+            </p>
+          </div>
+        )}
+
+        {notifications.map((n, idx) => (
           <button
             key={n.id}
             type="button"
             onClick={() => openHint(n.routeHint)}
-            className="flex w-full items-start gap-3 radius-card border bg-mg-surface p-4 text-left transition hover:bg-mg-surface-alt/50 cursor-pointer"
+            className="mg-press mg-stagger-in flex w-full items-start gap-3 radius-card border bg-mg-surface p-4 text-left hover:bg-mg-surface-alt/50 cursor-pointer"
             style={{
               borderColor: n.isUnread ? 'var(--mg-secondary)' : 'var(--mg-border)',
+              ['--mg-stagger' as string]: Math.min(idx, 10),
             }}
           >
             <div className="min-w-0 flex-1">
@@ -332,8 +354,8 @@ export const WorkWithMeScreen: React.FC = () => {
         <SimpleHeader title="Work with us" onBack={goBack} />
 
         {submitted ? (
-          <div className="radius-card border border-mg bg-mg-surface p-8 text-center space-y-3">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-[#2E6B47]" />
+          <div className="radius-card border border-mg bg-mg-surface p-8 text-center space-y-3 mg-stagger-in">
+            <AnimatedCheckmark className="mx-auto h-10 w-10 text-[#2E6B47]" />
             <h2 className="font-display text-2xl font-bold text-mg-primary">Note received!</h2>
             <p className="text-sm text-mg-secondary">
               Thanks for reaching out. AmishGhar will reply within 2–3 business days (demo mode).
@@ -392,6 +414,20 @@ export const WorkWithMeScreen: React.FC = () => {
 
 export const StaticInfoScreen: React.FC<{ kind: 'privacy' | 'terms' | 'contact' }> = ({ kind }) => {
   const { goBack } = useStore();
+  let contactBody =
+    'Studio inquiries: hello@amishghar.app\nLocation: Dhaka, Bangladesh\nHours: Open daily · 9:00 AM – 10:00 PM';
+  if (kind === 'contact') {
+    try {
+      const raw = localStorage.getItem('amishghar_contact_info_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw) as { hours?: string; location?: string; email?: string };
+        contactBody = `Studio inquiries: ${parsed.email || 'hello@amishghar.app'}\nLocation: ${parsed.location || 'Dhaka, Bangladesh'}\nHours: ${parsed.hours || 'Open daily · 9:00 AM – 10:00 PM'}`;
+      }
+    } catch {
+      // Use defaults
+    }
+  }
+
   const content =
     kind === 'terms'
       ? {
@@ -401,11 +437,11 @@ export const StaticInfoScreen: React.FC<{ kind: 'privacy' | 'terms' | 'contact' 
       : kind === 'contact'
       ? {
           title: 'Contact',
-          body: 'Studio inquiries: hello@amishghar.app\nLocation: Dhaka, Bangladesh\nHours: Open daily · 9:00 AM – 10:00 PM',
+          body: contactBody,
         }
       : {
           title: 'Privacy Policy',
-          body: 'Your preferences, saved items, appearance mode, and custom brand settings stay strictly in your browser using localStorage. No external analytics or tracking services are used.',
+          body: 'Your account sign-in is handled with Firebase Authentication (Google Sign-In). Your preferences, saved items, orders, and added catalog items are stored privately under your user ID in Cloud Firestore and are only accessible to you.',
         };
 
   return (

@@ -17,19 +17,23 @@
   --mg-modal-radius: 22px;
   --mg-glow-alpha: 0.15;
   --mg-neon-amber: #E0A458;
+  --mg-neon-amber-soft: #FFCA7A;
   --mg-success: #2E6B47;
   --mg-success-light: #E4F1E9;
-  --mg-heading-font: 'Playfair Display', Georgia, 'Hind Siliguri', serif;
-  --mg-body-font: 'Plus Jakarta Sans', 'Hind Siliguri', system-ui, sans-serif;
+  --mg-heading-font: 'Outfit', 'Noto Sans Bengali', sans-serif;
+  --mg-body-font: 'Outfit', 'Noto Sans Bengali', sans-serif;
 }
 
 .dark {
-  --mg-bg: #14100D;
-  --mg-surface: #1E1814;
-  --mg-surface-alt: #28211B;
-  --mg-border: #372D25;
-  --mg-text-primary: #F5EDE4;
-  --mg-text-secondary: #B3A394;
+  --mg-bg: #120E0B;
+  --mg-surface: #1B1612;
+  --mg-surface-alt: #261F19;
+  --mg-border: #362C24;
+  --mg-primary: #F1E6D8;
+  --mg-on-primary: #1A130E;
+  --mg-secondary: #E0A458;
+  --mg-text-primary: #F7F0E8;
+  --mg-text-secondary: #B5A596;
   --mg-badge-alert: #EF9C8E;
 }
 
@@ -38,14 +42,15 @@
   body {
     background-color: var(--mg-bg);
     color: var(--mg-text-primary);
-    font-family: var(--mg-body-font);
+    font-family: 'Outfit', 'Noto Sans Bengali', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
+    min-height: 100dvh;
   }
 
   h1, h2, h3, .font-display {
-    font-family: var(--mg-heading-font);
+    font-family: 'Outfit', 'Noto Sans Bengali', sans-serif;
     text-wrap: balance;
   }
 
@@ -54,17 +59,14 @@
   }
 
   *:focus-visible {
-    outline: 2px solid var(--mg-secondary);
+    outline: 2px solid var(--mg-neon-amber);
     outline-offset: 2px;
   }
 }
 
-.font-display {
-  font-family: var(--mg-heading-font);
-}
-
+.font-display,
 .font-body {
-  font-family: var(--mg-body-font);
+  font-family: 'Outfit', 'Noto Sans Bengali', sans-serif;
 }
 
 .bg-mg-canvas { background-color: var(--mg-bg); }
@@ -90,29 +92,261 @@
   scrollbar-width: none;
 }
 
+.mg-wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Subtle mobile-app fade + lift + soft blur (500ms, 70ms per item) */
+@keyframes mgEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mgFadeUpBlur {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.mg-screen-enter {
+  animation: mgEnter 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mg-stagger-in {
+  animation: mgFadeUpBlur 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--mg-stagger, 0) * 70ms);
+}
+
+/* Press scale to 0.97 with soft amber glow, spring back */
+.mg-press {
+  transition:
+    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 240ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    opacity 180ms ease;
+}
+
+.mg-press:active:not(:disabled) {
+  transform: scale(0.97);
+  box-shadow: 0 0 0 1px rgba(224, 164, 88, 0.35), 0 0 18px -2px rgba(224, 164, 88, 0.4);
+}
+
+/* Soft ripple from touch point */
+@keyframes mgRippleExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+.mg-ripple-dot {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background-color: currentColor;
+  animation: mgRippleExpand 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Subtle amber glow reserved strictly for promo cards, active nav pill, and primary buttons */
+.mg-amber-promo-glow {
+  box-shadow: 0 12px 28px -14px rgba(224, 164, 88, 0.42);
+}
+
+.mg-primary-btn-glow:hover:not(:disabled),
+.mg-primary-btn-glow:focus-visible:not(:disabled) {
+  box-shadow: 0 8px 22px -6px rgba(224, 164, 88, 0.45);
+}
+
+/* Eye-catching Curated Drop ৳100 banner animations (existing amber palette only) */
+@keyframes mgDropGlowPulse {
+  0%, 100% {
+    border-color: rgba(224, 164, 88, 0.42);
+    box-shadow: 0 10px 26px -14px rgba(224, 164, 88, 0.36);
+  }
+  50% {
+    border-color: rgba(255, 202, 122, 0.85);
+    box-shadow: 0 14px 34px -10px rgba(224, 164, 88, 0.62);
+  }
+}
+
+@keyframes mgDropSheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.7;
+  }
+  52% {
+    transform: translateX(260%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes mgDropPriceFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    text-shadow: 0 0 10px rgba(224, 164, 88, 0.25);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.06);
+    text-shadow: 0 0 22px rgba(255, 202, 122, 0.7);
+  }
+}
+
+.mg-drop-banner {
+  position: relative;
+  overflow: hidden;
+  animation: mgDropGlowPulse 3.2s ease-in-out infinite;
+}
+
+.mg-drop-sheen {
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 202, 122, 0.22) 50%,
+    transparent 100%
+  );
+  animation: mgDropSheenSweep 4.2s ease-in-out infinite;
+}
+
+.mg-drop-price {
+  display: inline-block;
+  animation: mgDropPriceFloat 2.8s ease-in-out infinite;
+}
+
 @keyframes kenBurns {
   0% { transform: scale(1); }
-  50% { transform: scale(1.09); }
+  50% { transform: scale(1.06); }
   100% { transform: scale(1); }
 }
 
 .animate-ken-burns {
-  animation: kenBurns 10s ease-in-out infinite;
+  animation: kenBurns 12s ease-in-out infinite;
 }
 
-@keyframes gentlePulseGlow {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.85; }
+@keyframes mgShimmerSweep {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
-.animate-amber-glow {
-  animation: gentlePulseGlow 3.2s ease-in-out infinite;
+.mg-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--mg-surface-alt) 20%,
+    var(--mg-border) 50%,
+    var(--mg-surface-alt) 80%
+  );
+  background-size: 200% 100%;
+  animation: mgShimmerSweep 1.6s ease-in-out infinite;
+}
+
+@keyframes mgCheckCircleDraw {
+  0% { stroke-dashoffset: 66; opacity: 0.3; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes mgCheckTickDraw {
+  0% { stroke-dashoffset: 24; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.mg-check-circle {
+  stroke-dasharray: 66;
+  stroke-dashoffset: 66;
+  animation: mgCheckCircleDraw 380ms ease-out forwards;
+}
+
+.mg-check-tick {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: mgCheckTickDraw 280ms ease-out 200ms forwards;
+}
+
+/* Subtle AmishGhar About header animation */
+@keyframes mgAboutTitleSweep {
+  0% {
+    background-position: -180% 0;
+  }
+  100% {
+    background-position: 180% 0;
+  }
+}
+
+.mg-about-title-anim {
+  background: linear-gradient(
+    110deg,
+    var(--mg-text-primary) 28%,
+    var(--mg-neon-amber) 50%,
+    var(--mg-text-primary) 72%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: mgAboutTitleSweep 3.8s ease-in-out infinite;
+}
+
+.mg-about-eyebrow-anim {
+  animation: mgEnter 420ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-ken-burns,
-  .animate-amber-glow {
+  .mg-screen-enter,
+  .mg-stagger-in,
+  .mg-shimmer,
+  .mg-ripple-dot,
+  .mg-check-circle,
+  .mg-check-tick,
+  .mg-about-title-anim,
+  .mg-about-eyebrow-anim,
+  .mg-drop-banner,
+  .mg-drop-sheen,
+  .mg-drop-price {
     animation: none;
+  }
+  .mg-drop-sheen {
+    display: none;
+  }
+  .mg-about-title-anim {
+    -webkit-text-fill-color: var(--mg-text-primary);
+    background: none;
+  }
+  .mg-check-circle,
+  .mg-check-tick {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  .mg-press {
+    transition: none;
   }
 }
 

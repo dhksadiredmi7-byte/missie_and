@@ -14,21 +14,21 @@ export interface HeadingFontMeta {
 export const HEADING_FONTS: HeadingFontMeta[] = [
   {
     id: 'PLAYFAIR',
-    label: 'Playfair',
-    fontName: 'Playfair Display',
-    cssFamily: "'Playfair Display', Georgia, 'Hind Siliguri', serif",
+    label: 'Outfit',
+    fontName: 'Outfit',
+    cssFamily: "'Outfit', 'Noto Sans Bengali', sans-serif",
   },
   {
     id: 'FRAUNCES',
-    label: 'Fraunces',
-    fontName: 'Fraunces',
-    cssFamily: "'Fraunces', Georgia, 'Hind Siliguri', serif",
+    label: 'Outfit Medium',
+    fontName: 'Outfit',
+    cssFamily: "'Outfit', 'Noto Sans Bengali', sans-serif",
   },
   {
     id: 'JAKARTA',
-    label: 'Jakarta',
-    fontName: 'Plus Jakarta Sans',
-    cssFamily: "'Plus Jakarta Sans', 'Hind Siliguri', system-ui, sans-serif",
+    label: 'Noto Bengali',
+    fontName: 'Noto Sans Bengali',
+    cssFamily: "'Outfit', 'Noto Sans Bengali', sans-serif",
   },
 ];
 
@@ -306,4 +306,5 @@ export type AppRoute =
   | { name: 'notification_settings' }
   | { name: 'currency' }
   | { name: 'work_with_me' }
+  | { name: 'license_admin' }
   | { name: 'static_info'; kind: 'privacy' | 'terms' | 'contact' };

@@ -33,7 +33,7 @@ export const BrandSettingsScreen: React.FC = () => {
   const [showExport, setShowExport] = useState(false);
 
   const fontName =
-    HEADING_FONTS.find((f) => f.id === brandConfig.headingFont)?.fontName ?? 'Playfair Display';
+    HEADING_FONTS.find((f) => f.id === brandConfig.headingFont)?.fontName ?? 'Outfit';
 
   const exportSnippet = `export const brand = {
   preset: "${brandConfig.presetName}",

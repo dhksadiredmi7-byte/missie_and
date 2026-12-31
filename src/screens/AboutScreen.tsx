@@ -1,20 +1,58 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ChevronRight,
   Clock,
   Layers,
   Mail,
   MapPin,
+  Pencil,
   Shirt,
+  ShieldCheck,
   Store,
   UtensilsCrossed,
 } from 'lucide-react';
 import { AppearanceMode } from '../types/models';
 import { useStore } from '../context/StoreContext';
-import { BrandWordmark } from '../components/CommonUI';
+import { formatRemainingDuration } from '../licensing/licenseEngine';
+import { BrandWordmark, LanguageTogglePill, PrimaryButton } from '../components/CommonUI';
+
+const CONTACT_STORAGE_KEY = 'amishghar_contact_info_v1';
+
+interface ContactInfo {
+  hours: string;
+  location: string;
+  email: string;
+}
+
+const DEFAULT_CONTACT_INFO: ContactInfo = {
+  hours: 'Open daily · 9:00 AM – 10:00 PM',
+  location: 'Dhaka, Bangladesh',
+  email: 'hello@amishghar.app',
+};
+
+function loadContactInfo(): ContactInfo {
+  try {
+    const raw = localStorage.getItem(CONTACT_STORAGE_KEY);
+    if (!raw) return DEFAULT_CONTACT_INFO;
+    const parsed = JSON.parse(raw) as Partial<ContactInfo>;
+    return {
+      hours: typeof parsed.hours === 'string' && parsed.hours.trim() ? parsed.hours : DEFAULT_CONTACT_INFO.hours,
+      location:
+        typeof parsed.location === 'string' && parsed.location.trim()
+          ? parsed.location
+          : DEFAULT_CONTACT_INFO.location,
+      email: typeof parsed.email === 'string' && parsed.email.trim() ? parsed.email : DEFAULT_CONTACT_INFO.email,
+    };
+  } catch {
+    return DEFAULT_CONTACT_INFO;
+  }
+}
 
 export const AboutScreen: React.FC = () => {
   const {
+    language,
+    setLanguage,
+    user,
     clothesList,
     foodList,
     savedTotalCount,
@@ -27,80 +65,215 @@ export const AboutScreen: React.FC = () => {
     currency,
     navigate,
     resetDemoData,
+    showToast,
     signOut,
+    licenseEval,
+    licenseGateState,
+    isOwnerAdmin,
   } = useStore();
+  const isBn = language === 'BN';
+
+  const licenseSummary = isOwnerAdmin
+    ? isBn
+      ? 'মালিক (স্থায়ী)'
+      : 'Owner · Unlimited'
+    : licenseGateState === 'PERMANENT'
+    ? isBn
+      ? 'স্থায়ী লাইসেন্স'
+      : 'Permanent License'
+    : licenseGateState === 'ACTIVE' && licenseEval
+    ? `${isBn ? 'ট্রায়াল' : 'Trial'} · ${formatRemainingDuration(licenseEval.remainingMs, isBn)}`
+    : licenseGateState === 'SUSPENDED'
+    ? isBn
+      ? 'স্থগিত'
+      : 'Suspended'
+    : licenseGateState === 'EXPIRED'
+    ? isBn
+      ? 'মেয়াদ শেষ'
+      : 'Expired'
+    : isBn
+    ? 'যাচাই হচ্ছে…'
+    : 'Checking…';
+
+  const [contactInfo, setContactInfo] = useState<ContactInfo>(() => loadContactInfo());
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [draftHours, setDraftHours] = useState(contactInfo.hours);
+  const [draftLocation, setDraftLocation] = useState(contactInfo.location);
+  const [draftEmail, setDraftEmail] = useState(contactInfo.email);
+
+  const openEditModal = () => {
+    setDraftHours(contactInfo.hours);
+    setDraftLocation(contactInfo.location);
+    setDraftEmail(contactInfo.email);
+    setShowEditModal(true);
+  };
+
+  const handleSaveContact = (e: React.FormEvent) => {
+    e.preventDefault();
+    const updated: ContactInfo = {
+      hours: draftHours.trim() || DEFAULT_CONTACT_INFO.hours,
+      location: draftLocation.trim() || DEFAULT_CONTACT_INFO.location,
+      email: draftEmail.trim() || DEFAULT_CONTACT_INFO.email,
+    };
+    setContactInfo(updated);
+    try {
+      localStorage.setItem(CONTACT_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore storage errors
+    }
+    setShowEditModal(false);
+    showToast(isBn ? 'যোগাযোগের তথ্য সংরক্ষিত হয়েছে' : 'Visit & contact details saved');
+  };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-          AmishGhar
-        </p>
-        <h1 className="font-display mt-1 text-3xl font-bold text-mg-primary sm:text-4xl">About</h1>
-      </div>
+    <div className="space-y-5">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="mg-about-eyebrow-anim text-[11px] font-semibold tracking-wider text-mg-accent uppercase mg-wrap-anywhere">
+            {isBn ? 'আমিশঘর' : 'AmishGhar'}
+          </p>
+          <h1 className="mg-about-title-anim mt-1 text-[26px] font-bold leading-tight mg-wrap-anywhere">
+            {isBn ? 'পরিচিতি' : 'About'}
+          </h1>
+        </div>
+        <div className="flex shrink-0 items-center pt-0.5">
+          <LanguageTogglePill isBn={isBn} onToggle={() => setLanguage(isBn ? 'EN' : 'BN')} />
+        </div>
+      </header>
 
-      {/* Dark Editorial Hero Brand Card */}
+      {/* Dark Shop Overview Card with subtle amber glow */}
       <div
-        className="radius-modal border border-[#E0A458]/45 p-6 sm:p-8"
+        className="mg-amber-promo-glow rounded-[20px] border border-[#E0A458]/50 p-5"
         style={{
-          background: 'linear-gradient(135deg, #1A130E 0%, #332116 55%, #1A130E 100%)',
+          background: 'linear-gradient(135deg, #1A130E 0%, #332116 58%, #1A130E 100%)',
         }}
       >
-        <div className="flex items-center gap-4">
-          <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full border border-[#E0A458]/55 bg-[#E0A458]/15 text-[#FBF7F1]">
-            <Store className="h-6 w-6" />
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#E0A458]/55 bg-[#E0A458]/15 text-[#F7F0E8]">
+            <Store className="h-5 w-5" strokeWidth={1.75} />
           </div>
-          <div>
-            <BrandWordmark text="AmishGhar" className="text-3xl text-[#FBF7F1]" />
-            <p className="text-xs font-medium text-[#E0A458]">Fashion &amp; Amish Food · Dhaka</p>
+          <div className="min-w-0 flex-1">
+            <BrandWordmark
+              text={isBn ? 'আমিশঘর' : 'AmishGhar'}
+              className="text-2xl text-[#F7F0E8]"
+            />
+            <p className="text-xs font-medium text-[#E0A458]">
+              {isBn ? 'ফ্যাশন ও আমিশ ফুড · ঢাকা' : 'Fashion & Amish Food · Dhaka'}
+            </p>
           </div>
         </div>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#E6D9C9] sm:text-base">
-          Built on one simple promise: refined everyday clothing for men and women at honest
-          flat-rate pricing starting at ৳100, paired with freshly made homestyle Amish Food.
+        <p className="mt-3.5 text-[13px] leading-relaxed text-[#E6D9C9]">
+          {isBn
+            ? 'ছেলে ও মেয়েদের প্রতিদিনের মানসম্মত পোশাক মাত্র ৳১০০ থেকে এবং প্রতিদিন তাজা ঘরোয়া আমিশ ফুড।'
+            : 'Refined everyday clothing for men and women at honest flat-rate pricing starting at ৳100, paired with freshly made homestyle Amish Food.'}
         </p>
       </div>
 
-      {/* Live Stats Bar */}
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
-        <StatTile value={String(clothesList.length)} label="Clothes" />
-        <StatTile value={String(foodList.length)} label="Amish Food" />
-        <StatTile value="৳100" label="Flat Drop" />
+      {/* 3-Column Stats Row */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <StatTile value={String(clothesList.length)} label={isBn ? 'লুকস' : 'Looks'} />
+        <StatTile value={String(foodList.length)} label={isBn ? 'আমিশ ফুড' : 'Amish Food'} />
+        <StatTile value="৳100" label={isBn ? 'ফ্ল্যাট ড্রপ' : 'Flat Drop'} />
       </div>
 
-      {/* Two Pillars */}
-      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+      {/* 2-Column Feature Cards */}
+      <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
         <PillarCard
-          icon={<Shirt className="h-5 w-5" />}
-          title="Clothes Studio"
-          body="Men & Women seasonal edits at ৳100."
+          icon={<Shirt className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+          title={isBn ? 'ক্লথ স্টুডিও' : 'Clothes Studio'}
+          body={isBn ? '৳১০০-এ ছেলে ও মেয়েদের পোশাক।' : 'Men & Women seasonal edits at ৳100.'}
         />
         <PillarCard
-          icon={<UtensilsCrossed className="h-5 w-5" />}
-          title="Amish Food"
-          body="Fresh khichuri, singara, doi & lassi."
+          icon={<UtensilsCrossed className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+          title={isBn ? 'আমিশ ফুড' : 'Amish Food'}
+          body={isBn ? 'খিচুড়ি, সিঙ্গারা, দই ও লাচ্ছি।' : 'Fresh khichuri, singara, doi & lassi.'}
         />
       </div>
 
-      {/* Visit & Contact */}
+      {/* Visit & Contact with Edit Button + Empty ShopSoftware Row */}
       <section className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
+            {isBn ? 'ভিজিট ও যোগাযোগ' : 'Visit & Contact'}
+          </p>
+          <button
+            type="button"
+            onClick={openEditModal}
+            className="mg-press inline-flex shrink-0 items-center gap-1 rounded-full border border-mg bg-mg-surface px-3 py-1 text-[11px] font-semibold text-mg-primary cursor-pointer"
+          >
+            <Pencil className="h-3 w-3 text-mg-accent" strokeWidth={1.8} />
+            <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>
+          </button>
+        </div>
+        <div className="divide-y divide-[var(--mg-border)] overflow-hidden radius-card border border-mg bg-mg-surface">
+          <InfoRow
+            icon={<Clock className="h-4 w-4" strokeWidth={1.75} />}
+            title={isBn ? 'খোলার সময়' : 'Hours'}
+            subtitle={contactInfo.hours}
+          />
+          <InfoRow
+            icon={<MapPin className="h-4 w-4" strokeWidth={1.75} />}
+            title={isBn ? 'অবস্থান' : 'Location'}
+            subtitle={contactInfo.location}
+          />
+          <InfoRow
+            icon={<Mail className="h-4 w-4" strokeWidth={1.75} />}
+            title={isBn ? 'ইমেইল' : 'Email'}
+            subtitle={contactInfo.email}
+          />
+          <InfoRow
+            icon={<Layers className="h-4 w-4" strokeWidth={1.75} />}
+            title="ShopSoftware"
+            subtitle=""
+          />
+        </div>
+      </section>
+
+      {/* Signed-in Account */}
+      <section className="space-y-2">
         <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-          Visit &amp; Contact
+          {isBn ? 'অ্যাকাউন্ট' : 'Account'}
         </p>
-        <div className="divide-y divide-[var(--mg-border)] radius-card border border-mg bg-mg-surface">
-          <InfoRow icon={<Clock className="h-4 w-4" />} title="Hours" subtitle="Open daily · 9:00 AM – 10:00 PM" />
-          <InfoRow icon={<MapPin className="h-4 w-4" />} title="Location" subtitle="Dhaka, Bangladesh" />
-          <InfoRow icon={<Mail className="h-4 w-4" />} title="Email" subtitle="hello@amishghar.app" />
-          <InfoRow icon={<Layers className="h-4 w-4" />} title="ShopSoftware" subtitle="Web edition" />
+        <div className="divide-y divide-[var(--mg-border)] overflow-hidden radius-card border border-mg bg-mg-surface">
+          <div className="flex items-center gap-3 px-4 py-3">
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+              style={{ backgroundColor: 'var(--mg-primary)', color: 'var(--mg-on-primary)' }}
+            >
+              {user.initials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-mg-primary">{user.name}</p>
+              <p className="text-xs text-mg-secondary mg-wrap-anywhere">
+                {user.email || 'Signed in'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
+            <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-mg-secondary">
+              <ShieldCheck className="h-4 w-4 text-mg-accent" strokeWidth={1.75} />
+              <span>{isBn ? 'লাইসেন্স' : 'License'}</span>
+            </span>
+            <span className="min-w-0 truncate font-semibold text-mg-primary tabular-nums">
+              {licenseSummary}
+            </span>
+          </div>
+          {isOwnerAdmin && (
+            <SettingsRow
+              title={isBn ? 'লাইসেন্স কনসোল' : 'License Console'}
+              trailing={isBn ? 'পরিচালনা' : 'Manage'}
+              onClick={() => navigate({ name: 'license_admin' })}
+            />
+          )}
         </div>
       </section>
 
       {/* Appearance Switcher */}
-      <section className="space-y-2.5">
+      <section className="space-y-2">
         <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-          Appearance
+          {isBn ? 'থিম মোড' : 'Appearance'}
         </p>
-        <div className="grid grid-cols-3 gap-1 rounded-full bg-mg-surface-alt p-1">
+        <div className="grid grid-cols-3 gap-1 rounded-full border border-mg bg-mg-surface-alt p-1">
           {(['SYSTEM', 'LIGHT', 'DARK'] as AppearanceMode[]).map((mode) => {
             const active = appearanceMode === mode;
             const label = mode === 'SYSTEM' ? 'System' : mode === 'LIGHT' ? 'Light' : 'Dark';
@@ -109,10 +282,8 @@ export const AboutScreen: React.FC = () => {
                 key={mode}
                 type="button"
                 onClick={() => setAppearance(mode)}
-                className={`rounded-full py-2.5 text-sm font-semibold transition cursor-pointer ${
-                  active
-                    ? 'bg-mg-surface text-mg-primary shadow-sm'
-                    : 'text-mg-secondary hover:text-mg-primary'
+                className={`mg-press rounded-full py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  active ? 'bg-mg-surface text-mg-primary shadow-sm' : 'text-mg-secondary'
                 }`}
               >
                 {label}
@@ -123,28 +294,28 @@ export const AboutScreen: React.FC = () => {
       </section>
 
       {/* Your Things */}
-      <section className="space-y-2.5">
+      <section className="space-y-2">
         <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-          Your Things
+          {isBn ? 'আপনার তালিকা' : 'Your Things'}
         </p>
-        <div className="divide-y divide-[var(--mg-border)] radius-card border border-mg bg-mg-surface">
+        <div className="divide-y divide-[var(--mg-border)] overflow-hidden radius-card border border-mg bg-mg-surface">
           <SettingsRow
-            title="Saved items"
+            title={isBn ? 'সেভ করা আইটেম' : 'Saved items'}
             trailing={`${savedTotalCount}`}
             onClick={() => navigate({ name: 'saved' })}
           />
           <SettingsRow
-            title="Orders"
+            title={isBn ? 'অর্ডার' : 'Orders'}
             trailing={`${orders.length}`}
             onClick={() => navigate({ name: 'orders' })}
           />
           <SettingsRow
-            title="Shopping bag"
-            trailing={cartItemCount > 0 ? `${cartItemCount} pieces` : 'Empty'}
+            title={isBn ? 'শপিং ব্যাগ' : 'Shopping bag'}
+            trailing={cartItemCount > 0 ? `${cartItemCount} pcs` : 'Empty'}
             onClick={() => navigate({ name: 'bag' })}
           />
           <SettingsRow
-            title="Notifications"
+            title={isBn ? 'নোটিফিকেশন' : 'Notifications'}
             trailing={unreadNotificationsCount > 0 ? `${unreadNotificationsCount} new` : 'All read'}
             onClick={() => navigate({ name: 'notifications' })}
           />
@@ -152,57 +323,130 @@ export const AboutScreen: React.FC = () => {
       </section>
 
       {/* Shop Settings */}
-      <section className="space-y-2.5">
+      <section className="space-y-2">
         <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-          Shop Settings
+          {isBn ? 'সেটিংস' : 'Shop Settings'}
         </p>
-        <div className="divide-y divide-[var(--mg-border)] radius-card border border-mg bg-mg-surface">
+        <div className="divide-y divide-[var(--mg-border)] overflow-hidden radius-card border border-mg bg-mg-surface">
           <SettingsRow
-            title="Brand customizer"
+            title={isBn ? 'ব্র্যান্ড কাস্টমাইজার' : 'Brand customizer'}
             trailing={brandConfig.presetName}
             onClick={() => navigate({ name: 'brand' })}
           />
           <SettingsRow
-            title="Notification settings"
+            title={isBn ? 'নোটিফিকেশন সেটিংস' : 'Notification settings'}
             onClick={() => navigate({ name: 'notification_settings' })}
           />
           <SettingsRow
-            title="Currency & region"
+            title={isBn ? 'মুদ্রা ও অঞ্চল' : 'Currency & region'}
             trailing={currency}
             onClick={() => navigate({ name: 'currency' })}
           />
           <SettingsRow
-            title="Work with us"
+            title={isBn ? 'আমাদের সাথে কাজ করুন' : 'Work with us'}
             onClick={() => navigate({ name: 'work_with_me' })}
           />
           <SettingsRow
-            title="Privacy & Terms"
+            title={isBn ? 'গোপনীয়তা ও শর্তাবলী' : 'Privacy & Terms'}
             onClick={() => navigate({ name: 'static_info', kind: 'privacy' })}
           />
           <button
             type="button"
             onClick={resetDemoData}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left text-sm font-medium text-mg-secondary hover:bg-mg-surface-alt/60 cursor-pointer"
+            className="mg-press flex w-full items-center justify-between px-4 py-3.5 text-left text-sm font-medium text-mg-secondary hover:bg-mg-surface-alt/60 cursor-pointer"
           >
-            Reset demo data
-          </button>
-          <button
-            type="button"
-            onClick={signOut}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left text-sm font-semibold text-mg-alert hover:bg-mg-surface-alt/60 cursor-pointer"
-          >
-            Sign out
+            {isBn ? 'ডেটা রিসেট করুন' : 'Reset preferences & added items'}
           </button>
         </div>
       </section>
+
+      {/* Sign Out Pill Button */}
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        className="mg-press flex h-[46px] w-full items-center justify-center rounded-full border border-mg-alert/35 bg-mg-surface text-sm font-semibold text-mg-alert hover:bg-mg-alert/10 cursor-pointer"
+      >
+        {isBn ? 'সাইন আউট' : 'Sign out'}
+      </button>
+
+      <p className="pt-2 pb-1 text-center text-xs font-semibold tracking-wider text-mg-secondary uppercase">
+        GemRus Production
+      </p>
+
+      {/* Edit Visit & Contact Dialog Modal */}
+      {showEditModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          onClick={() => setShowEditModal(false)}
+        >
+          <form
+            onSubmit={handleSaveContact}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[380px] rounded-[20px] border border-mg bg-mg-surface p-5 shadow-2xl space-y-4"
+          >
+            <h2 className="text-lg font-bold text-mg-primary">
+              {isBn ? 'যোগাযোগের তথ্য সম্পাদনা' : 'Edit Visit & Contact'}
+            </h2>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-mg-secondary">
+                {isBn ? 'খোলার সময়' : 'Hours'}
+              </span>
+              <input
+                type="text"
+                value={draftHours}
+                onChange={(e) => setDraftHours(e.target.value)}
+                className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-mg-secondary">
+                {isBn ? 'অবস্থান' : 'Location'}
+              </span>
+              <input
+                type="text"
+                value={draftLocation}
+                onChange={(e) => setDraftLocation(e.target.value)}
+                className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-mg-secondary">
+                {isBn ? 'ইমেইল' : 'Email'}
+              </span>
+              <input
+                type="email"
+                value={draftEmail}
+                onChange={(e) => setDraftEmail(e.target.value)}
+                className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+              />
+            </label>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowEditModal(false)}
+                className="mg-press h-[44px] rounded-full px-4 text-xs font-semibold text-mg-secondary hover:text-mg-primary cursor-pointer"
+              >
+                {isBn ? 'বাতিল' : 'Cancel'}
+              </button>
+              <PrimaryButton type="submit" className="h-[44px] px-5 text-xs">
+                {isBn ? 'সংরক্ষণ' : 'Save'}
+              </PrimaryButton>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
 
 const StatTile: React.FC<{ value: string; label: string }> = ({ value, label }) => (
-  <div className="radius-card border border-mg bg-mg-surface px-3 py-4 text-center">
-    <p className="font-display text-2xl font-bold text-mg-primary tabular-nums">{value}</p>
-    <p className="mt-0.5 text-xs text-mg-secondary">{label}</p>
+  <div className="min-w-0 radius-card border border-mg bg-mg-surface px-2.5 py-3.5 text-center">
+    <p className="text-xl font-bold text-mg-primary tabular-nums">{value}</p>
+    <p className="mt-0.5 truncate text-[11px] text-mg-secondary">{label}</p>
   </div>
 );
 
@@ -211,12 +455,12 @@ const PillarCard: React.FC<{ icon: React.ReactNode; title: string; body: string 
   title,
   body,
 }) => (
-  <div className="radius-card border border-mg bg-mg-surface p-4 sm:p-5">
-    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-mg-surface-alt text-mg-primary">
+  <div className="min-w-0 radius-card border border-mg bg-mg-surface p-3.5">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-mg-surface-alt text-mg-primary">
       {icon}
     </div>
-    <h3 className="mt-3 text-sm font-semibold text-mg-primary">{title}</h3>
-    <p className="mt-0.5 text-xs text-mg-secondary">{body}</p>
+    <h3 className="mt-2.5 truncate text-[13px] font-semibold text-mg-primary">{title}</h3>
+    <p className="mt-0.5 text-[11px] leading-snug text-mg-secondary mg-wrap-anywhere">{body}</p>
   </div>
 );
 
@@ -225,11 +469,15 @@ const InfoRow: React.FC<{ icon: React.ReactNode; title: string; subtitle: string
   title,
   subtitle,
 }) => (
-  <div className="flex items-center gap-3 px-4 py-3.5">
-    <span className="text-mg-accent shrink-0">{icon}</span>
-    <div>
-      <p className="text-sm font-semibold text-mg-primary">{title}</p>
-      {subtitle && <p className="text-xs text-mg-secondary">{subtitle}</p>}
+  <div className="flex items-start gap-3 px-4 py-3.5">
+    <span className="mt-0.5 shrink-0 text-mg-accent">{icon}</span>
+    <div className="min-w-0 flex-1">
+      <p className="text-sm font-semibold text-mg-primary mg-wrap-anywhere">{title}</p>
+      {subtitle && (
+        <p className="mt-0.5 text-xs leading-snug text-mg-secondary mg-wrap-anywhere">
+          {subtitle}
+        </p>
+      )}
     </div>
   </div>
 );
@@ -242,12 +490,12 @@ const SettingsRow: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-mg-surface-alt/60 cursor-pointer"
+    className="mg-press flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-mg-surface-alt/60 cursor-pointer"
   >
-    <span className="text-sm font-medium text-mg-primary">{title}</span>
-    <span className="flex items-center gap-1.5 text-xs text-mg-secondary tabular-nums">
+    <span className="min-w-0 flex-1 truncate text-sm font-medium text-mg-primary">{title}</span>
+    <span className="flex shrink-0 items-center gap-1.5 text-xs text-mg-secondary tabular-nums">
       {trailing && <span>{trailing}</span>}
-      <ChevronRight className="h-4 w-4" />
+      <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={1.75} />
     </span>
   </button>
 );

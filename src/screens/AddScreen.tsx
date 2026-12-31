@@ -1,14 +1,16 @@
 import React, { useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, ImagePlus } from 'lucide-react';
+import { ArrowRight, Camera } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { EditorialArtwork } from '../components/EditorialArtwork';
-import { FilterButtonRow, PrimaryButton } from '../components/CommonUI';
+import { AnimatedCheckmark, PrimaryButton, ScreenHeader } from '../components/CommonUI';
 
 const CLOTH_CATS = ['Men', 'Women', 'Everyday', 'Travel', 'Evening', 'Work'];
 const FOOD_CATS = ['Traditional', 'Snacks', 'Sweets', 'Drinks'];
 
 export const AddScreen: React.FC = () => {
-  const { addClothItem, addFoodItem, navigate } = useStore();
+  const { language, setLanguage, addClothItem, addFoodItem, navigate } = useStore();
+  const isBn = language === 'BN';
+
   const [mode, setMode] = useState<'clothes' | 'food'>('clothes');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -88,21 +90,19 @@ export const AddScreen: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-          Data Entry
-        </p>
-        <h1 className="font-display mt-1 text-3xl font-bold text-mg-primary sm:text-4xl">
-          Add to AmishGhar
-        </h1>
-        <p className="mt-1 text-sm text-mg-secondary">
-          Add new clothes or Amish Food items with images
-        </p>
-      </div>
+    <div className="space-y-5">
+      <ScreenHeader
+        eyebrow={isBn ? 'ডেটা এন্ট্রি' : 'Data Entry'}
+        title={isBn ? 'আমিশঘরে যোগ করুন' : 'Add to AmishGhar'}
+        subtitle={
+          isBn ? 'নতুন পোশাক বা আমিশ ফুড যোগ করুন' : 'Add new clothes or Amish Food items with images'
+        }
+        isBn={isBn}
+        onToggleLanguage={() => setLanguage(isBn ? 'EN' : 'BN')}
+      />
 
-      {/* Segmented Toggle */}
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-mg-surface-alt p-1">
+      {/* Pill Segmented Switch (Looks | Amish Food) */}
+      <div className="grid grid-cols-2 gap-1 rounded-full border border-mg bg-mg-surface-alt p-1">
         {(['clothes', 'food'] as const).map((tab) => {
           const active = mode === tab;
           return (
@@ -113,13 +113,11 @@ export const AddScreen: React.FC = () => {
                 setMode(tab);
                 setSavedBanner(null);
               }}
-              className={`rounded-full py-2.5 text-sm font-semibold transition cursor-pointer ${
-                active
-                  ? 'bg-mg-surface text-mg-primary shadow-sm'
-                  : 'text-mg-secondary hover:text-mg-primary'
+              className={`mg-press h-11 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                active ? 'bg-mg-surface text-mg-primary shadow-sm' : 'text-mg-secondary'
               }`}
             >
-              {tab === 'clothes' ? 'Clothes' : 'Amish Food'}
+              {tab === 'clothes' ? (isBn ? 'লুকস' : 'Looks') : isBn ? 'আমিশ ফুড' : 'Amish Food'}
             </button>
           );
         })}
@@ -129,19 +127,19 @@ export const AddScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate({ name: mode === 'clothes' ? 'looks' : 'food' })}
-          className="flex w-full items-center justify-between gap-3 radius-card bg-[#2E6B47] px-4 py-3.5 text-left text-white transition hover:opacity-95 cursor-pointer"
+          className="mg-press flex w-full items-center justify-between gap-3 radius-card bg-[#2E6B47] px-4 py-3 text-left text-white cursor-pointer"
         >
-          <span className="flex items-center gap-2.5 text-sm font-medium">
-            <CheckCircle2 className="h-5 w-5 text-[#E4F1E9] shrink-0" />
-            {savedBanner}
+          <span className="flex min-w-0 flex-1 items-center gap-2 text-xs font-medium mg-wrap-anywhere">
+            <AnimatedCheckmark className="h-4 w-4 shrink-0 text-[#E4F1E9]" />
+            <span>{savedBanner}</span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#E4F1E9]">
-            View <ArrowRight className="h-3.5 w-3.5" />
+            {isBn ? 'দেখুন' : 'View'} <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
           </span>
         </button>
       )}
 
-      {/* Image Upload Preview */}
+      {/* Dashed Photo Upload Preview Card */}
       <input
         ref={fileInputRef}
         type="file"
@@ -152,175 +150,230 @@ export const AddScreen: React.FC = () => {
       <button
         type="button"
         onClick={() => fileInputRef.current?.click()}
-        className="relative h-48 w-full overflow-hidden radius-card text-center cursor-pointer"
+        className="mg-press relative flex h-[176px] w-full flex-col items-center justify-center overflow-hidden rounded-[18px] border-2 border-dashed border-mg bg-mg-surface text-center cursor-pointer"
       >
-        <EditorialArtwork
-          palette={activePalette}
-          imageUri={activeImage || undefined}
-          alt="Selected item preview"
-          darkBottomScrim
-          kenBurns
-          className="h-full w-full"
-        />
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[#FBF7F1]">
-          <ImagePlus className="h-8 w-8" />
-          <span className="text-sm font-medium">
-            {activeImage
-              ? 'Photo selected · Click to change'
-              : mode === 'clothes'
-              ? 'Click to pick clothing photo'
-              : 'Click to pick Amish Food photo'}
-          </span>
-        </div>
+        {activeImage ? (
+          <>
+            <EditorialArtwork
+              palette={activePalette}
+              imageUri={activeImage}
+              alt="Selected item preview"
+              darkBottomScrim
+              className="absolute inset-0 h-full w-full"
+            />
+            <div className="relative z-10 flex flex-col items-center gap-1.5 text-[#F7F0E8]">
+              <Camera className="h-6 w-6" strokeWidth={1.75} />
+              <span className="text-xs font-semibold">
+                {isBn ? 'ছবি পরিবর্তন করতে ট্যাপ করুন' : 'Photo selected · Tap to change'}
+              </span>
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-col items-center gap-2 px-4 text-mg-secondary">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-mg-surface-alt text-mg-accent">
+              <Camera className="h-5 w-5" strokeWidth={1.75} />
+            </div>
+            <p className="text-[13px] font-semibold text-mg-primary">
+              {mode === 'clothes'
+                ? isBn
+                  ? 'পোশাকের ছবি নির্বাচন করুন'
+                  : 'Tap to pick clothing photo'
+                : isBn
+                ? 'খাবারের ছবি নির্বাচন করুন'
+                : 'Tap to pick Amish Food photo'}
+            </p>
+            <p className="text-[11px] text-mg-secondary">
+              {isBn ? 'অথবা নিচে HTTPS লিংক দিন' : 'Or paste an HTTPS image link below'}
+            </p>
+          </div>
+        )}
       </button>
 
       {mode === 'clothes' ? (
         <form onSubmit={handleAddCloth} className="space-y-4">
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-mg-secondary">Clothing name</span>
+            <span className="text-xs font-medium text-mg-secondary">
+              {isBn ? 'নাম' : 'Name'}
+            </span>
             <input
               type="text"
               required
               value={clothName}
               onChange={(e) => setClothName(e.target.value)}
-              placeholder="e.g., Linen Kurta"
-              className="w-full rounded-xl border border-mg bg-mg-surface px-4 py-3 text-sm text-mg-primary focus:outline-none"
+              placeholder={isBn ? 'যেমন: লিনেন কুর্তা' : 'e.g., Linen Kurta'}
+              className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
             />
           </label>
 
-          <div className="space-y-2">
-            <span className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-              Type / Category
-            </span>
-            <FilterButtonRow
-              items={CLOTH_CATS}
-              selected={clothCategory}
-              onSelect={setClothCategory}
-            />
-          </div>
+          {/* Equal-height Category + Price (৳) Row */}
+          <div className="flex gap-3">
+            <label className="min-w-0 flex-1 space-y-1.5">
+              <span className="block text-xs font-medium text-mg-secondary">
+                {isBn ? 'ক্যাটাগরি' : 'Category'}
+              </span>
+              <select
+                value={clothCategory}
+                onChange={(e) => setClothCategory(e.target.value)}
+                className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+              >
+                {CLOTH_CATS.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-mg-secondary">Price (৳ Taka)</span>
+            <label className="min-w-0 flex-1 space-y-1.5">
+              <span className="block text-xs font-medium text-mg-secondary">
+                {isBn ? 'মূল্য (৳)' : 'Price (৳)'}
+              </span>
               <input
                 type="number"
                 min="0"
                 value={clothPrice}
                 onChange={(e) => setClothPrice(e.target.value)}
-                className="w-full rounded-xl border border-mg bg-mg-surface px-4 py-3 text-sm text-mg-primary tabular-nums focus:outline-none"
-              />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-mg-secondary">Season</span>
-              <input
-                type="text"
-                value={clothSeason}
-                onChange={(e) => setClothSeason(e.target.value)}
-                className="w-full rounded-xl border border-mg bg-mg-surface px-4 py-3 text-sm text-mg-primary focus:outline-none"
+                className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary tabular-nums focus:border-[#E0A458] focus:outline-none"
               />
             </label>
           </div>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-mg-secondary">Image URL (optional)</span>
+            <span className="text-xs font-medium text-mg-secondary">
+              {isBn ? 'সিজন' : 'Season'}
+            </span>
             <input
-              type="url"
-              value={clothImageUri.startsWith('data:') ? '' : clothImageUri}
-              onChange={(e) => setClothImageUri(e.target.value)}
-              placeholder="https://..."
-              className="w-full rounded-xl border border-mg bg-mg-surface px-4 py-3 text-sm text-mg-primary focus:outline-none"
+              type="text"
+              value={clothSeason}
+              onChange={(e) => setClothSeason(e.target.value)}
+              className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
             />
           </label>
 
           <label className="block space-y-1.5">
             <span className="text-xs font-medium text-mg-secondary">
-              Description / styling note
+              {isBn ? 'ইমেজ URL (ঐচ্ছিক)' : 'Image URL (optional)'}
+            </span>
+            <input
+              type="url"
+              value={clothImageUri.startsWith('data:') ? '' : clothImageUri}
+              onChange={(e) => setClothImageUri(e.target.value)}
+              placeholder="https://..."
+              className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+            />
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-mg-secondary">
+              {isBn ? 'বিবরণ' : 'Description'}
             </span>
             <textarea
               rows={3}
               value={clothNote}
               onChange={(e) => setClothNote(e.target.value)}
-              placeholder="How you like to style it..."
-              className="w-full rounded-xl border border-mg bg-mg-surface px-4 py-3 text-sm text-mg-primary focus:outline-none"
+              placeholder={isBn ? 'স্টাইলিং নোট লিখুন...' : 'How you like to style it...'}
+              className="w-full rounded-xl border border-mg bg-mg-surface px-3.5 py-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
             />
           </label>
 
-          <PrimaryButton type="submit" disabled={!clothName.trim()} className="w-full">
-            Add Clothes
-          </PrimaryButton>
+          <div className="pt-1">
+            <PrimaryButton type="submit" disabled={!clothName.trim()} className="w-full">
+              {isBn ? 'পোশাক যোগ করুন' : 'Add Clothes'}
+            </PrimaryButton>
+          </div>
         </form>
       ) : (
         <form onSubmit={handleAddFood} className="space-y-4">
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-mg-secondary">Food name</span>
+            <span className="text-xs font-medium text-mg-secondary">
+              {isBn ? 'নাম' : 'Name'}
+            </span>
             <input
               type="text"
               required
               value={foodName}
               onChange={(e) => setFoodName(e.target.value)}
-              placeholder="e.g., Special Mishti Doi"
-              className="w-full rounded-xl border border-mg bg-mg-surface px-4 py-3 text-sm text-mg-primary focus:outline-none"
+              placeholder={isBn ? 'যেমন: স্পেশাল মিষ্টি দই' : 'e.g., Special Mishti Doi'}
+              className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
             />
           </label>
 
-          <div className="space-y-2">
-            <span className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-              Category
-            </span>
-            <FilterButtonRow
-              items={FOOD_CATS}
-              selected={foodCategory}
-              onSelect={setFoodCategory}
-            />
-          </div>
+          {/* Equal-height Category + Price (৳) Row */}
+          <div className="flex gap-3">
+            <label className="min-w-0 flex-1 space-y-1.5">
+              <span className="block text-xs font-medium text-mg-secondary">
+                {isBn ? 'ক্যাটাগরি' : 'Category'}
+              </span>
+              <select
+                value={foodCategory}
+                onChange={(e) => setFoodCategory(e.target.value)}
+                className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+              >
+                {FOOD_CATS.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-mg-secondary">Price (৳ Taka)</span>
+            <label className="min-w-0 flex-1 space-y-1.5">
+              <span className="block text-xs font-medium text-mg-secondary">
+                {isBn ? 'মূল্য (৳)' : 'Price (৳)'}
+              </span>
               <input
                 type="number"
                 min="0"
                 value={foodPrice}
                 onChange={(e) => setFoodPrice(e.target.value)}
-                className="w-full rounded-xl border border-mg bg-mg-surface px-4 py-3 text-sm text-mg-primary tabular-nums focus:outline-none"
-              />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-mg-secondary">Serving info</span>
-              <input
-                type="text"
-                value={foodPrep}
-                onChange={(e) => setFoodPrep(e.target.value)}
-                className="w-full rounded-xl border border-mg bg-mg-surface px-4 py-3 text-sm text-mg-primary focus:outline-none"
+                className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary tabular-nums focus:border-[#E0A458] focus:outline-none"
               />
             </label>
           </div>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-mg-secondary">Image URL (optional)</span>
+            <span className="text-xs font-medium text-mg-secondary">
+              {isBn ? 'পরিবেশন তথ্য' : 'Serving info'}
+            </span>
+            <input
+              type="text"
+              value={foodPrep}
+              onChange={(e) => setFoodPrep(e.target.value)}
+              className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+            />
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-mg-secondary">
+              {isBn ? 'ইমেজ URL (ঐচ্ছিক)' : 'Image URL (optional)'}
+            </span>
             <input
               type="url"
               value={foodImageUri.startsWith('data:') ? '' : foodImageUri}
               onChange={(e) => setFoodImageUri(e.target.value)}
               placeholder="https://..."
-              className="w-full rounded-xl border border-mg bg-mg-surface px-4 py-3 text-sm text-mg-primary focus:outline-none"
+              className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
             />
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-mg-secondary">Description</span>
+            <span className="text-xs font-medium text-mg-secondary">
+              {isBn ? 'বিবরণ' : 'Description'}
+            </span>
             <textarea
               rows={3}
               value={foodDesc}
               onChange={(e) => setFoodDesc(e.target.value)}
-              placeholder="Ingredients, texture, serving tip..."
-              className="w-full rounded-xl border border-mg bg-mg-surface px-4 py-3 text-sm text-mg-primary focus:outline-none"
+              placeholder={isBn ? 'উপাদান ও স্বাদ লিখুন...' : 'Ingredients, texture, serving tip...'}
+              className="w-full rounded-xl border border-mg bg-mg-surface px-3.5 py-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
             />
           </label>
 
-          <PrimaryButton type="submit" disabled={!foodName.trim()} className="w-full">
-            Add Amish Food
-          </PrimaryButton>
+          <div className="pt-1">
+            <PrimaryButton type="submit" disabled={!foodName.trim()} className="w-full">
+              {isBn ? 'আমিশ ফুড যোগ করুন' : 'Add Amish Food'}
+            </PrimaryButton>
+          </div>
         </form>
       )}
     </div>
