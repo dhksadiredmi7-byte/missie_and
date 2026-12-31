@@ -25,10 +25,10 @@ export const DEFAULT_CREST_TABS: CrestTabItem[] = [
   { id: 'alerts', label: 'Alerts', icon: Bell },
 ];
 
-const BASELINE_Y = 23.5;
-const BASE_HALF_W = 34;
-const BASE_HEIGHT = 17.5;
-const MIN_CREST_HEIGHT = 10.5;
+const BASELINE_Y = 17.5;
+const BASE_HALF_W = 24;
+const BASE_HEIGHT = 12.5;
+const MIN_CREST_HEIGHT = 7.5;
 
 export const CrestLiquidTabBar: React.FC<CrestLiquidTabBarProps> = ({
   items = DEFAULT_CREST_TABS,
@@ -136,22 +136,22 @@ export const CrestLiquidTabBar: React.FC<CrestLiquidTabBarProps> = ({
       const absDelta = Math.abs(delta);
 
       // Preserve liquid volume: stretch width horizontally while squashing peak height
-      const stretch = prefersReducedMotion ? 0 : Math.min(22, absDelta * 0.44);
+      const stretch = prefersReducedMotion ? 0 : Math.min(14, absDelta * 0.36);
       const halfBase = BASE_HALF_W + stretch;
       const peakHeight = Math.max(
         MIN_CREST_HEIGHT,
         Math.min(BASE_HEIGHT, BASE_HEIGHT * (BASE_HALF_W / halfBase))
       );
 
-      const minEdge = 18;
-      const maxEdge = Math.max(minEdge + 24, width - 18);
+      const minEdge = 16;
+      const maxEdge = Math.max(minEdge + 20, width - 16);
 
       const rawLeft = bxRaw - halfBase + Math.min(0, delta * 0.34);
       const rawRight = bxRaw + halfBase + Math.max(0, delta * 0.34);
 
-      const xL = Math.max(minEdge, Math.min(maxEdge - 24, rawLeft));
-      const xR = Math.min(maxEdge, Math.max(xL + 24, rawRight));
-      const px = Math.max(xL + 10, Math.min(xR - 10, pxRaw));
+      const xL = Math.max(minEdge, Math.min(maxEdge - 20, rawLeft));
+      const xR = Math.min(maxEdge, Math.max(xL + 20, rawRight));
+      const px = Math.max(xL + 8, Math.min(xR - 8, pxRaw));
       const py = BASELINE_Y - peakHeight;
 
       const cp1x = xL + (px - xL) * 0.48;
@@ -165,9 +165,9 @@ export const CrestLiquidTabBar: React.FC<CrestLiquidTabBarProps> = ({
         2
       )}, ${cp4x.toFixed(2)} ${BASELINE_Y}, ${xR.toFixed(2)} ${BASELINE_Y}`;
 
-      const fillPath = `M ${xL.toFixed(2)} 25.5 L ${xL.toFixed(2)} ${BASELINE_Y} ${arch.slice(
+      const fillPath = `M ${xL.toFixed(2)} 19.5 L ${xL.toFixed(2)} ${BASELINE_Y} ${arch.slice(
         arch.indexOf('C')
-      )} L ${xR.toFixed(2)} 25.5 Z`;
+      )} L ${xR.toFixed(2)} 19.5 Z`;
 
       return { arch, fillPath };
     },
@@ -219,14 +219,14 @@ export const CrestLiquidTabBar: React.FC<CrestLiquidTabBarProps> = ({
         role="tablist"
         aria-orientation="horizontal"
         onKeyDown={handleKeyDown}
-        className="relative flex w-full items-center justify-between rounded-[28px] border border-[#C4B5FD]/20 bg-[#161124] px-2 py-1.5 backdrop-blur-xl shadow-[0_18px_40px_-10px_rgba(8,5,18,0.75),0_0_26px_-8px_rgba(139,92,246,0.3)]"
+        className="relative flex w-full items-center justify-between rounded-[24px] border border-[#C4B5FD]/20 bg-[#161124] px-2 py-1 backdrop-blur-xl shadow-[0_14px_30px_-8px_rgba(8,5,18,0.72),0_0_20px_-8px_rgba(139,92,246,0.28)]"
       >
         {/* Dynamic liquid crest joined seamlessly to the top edge */}
         <svg
           aria-hidden="true"
-          viewBox={`0 0 ${Math.max(120, layout.width)} 25`}
+          viewBox={`0 0 ${Math.max(120, layout.width)} 19`}
           preserveAspectRatio="none"
-          className="pointer-events-none absolute -top-[24px] left-0 z-10 h-[25px] w-full overflow-visible"
+          className="pointer-events-none absolute -top-[18px] left-0 z-10 h-[19px] w-full overflow-visible"
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -263,12 +263,12 @@ export const CrestLiquidTabBar: React.FC<CrestLiquidTabBarProps> = ({
               aria-label={item.label}
               tabIndex={isActive ? 0 : -1}
               onClick={() => selectTab(item.id)}
-              className="group relative z-20 flex min-h-[54px] flex-1 flex-col items-center justify-center rounded-2xl px-1.5 py-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C4B5FD]/70 cursor-pointer"
+              className="group relative z-20 flex min-h-[44px] flex-1 flex-col items-center justify-center rounded-xl px-1 py-0.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C4B5FD]/70 cursor-pointer"
             >
               <motion.span
                 initial={false}
                 animate={{
-                  y: isActive ? -7 : 0,
+                  y: isActive ? -4.5 : 0,
                   scale: isActive ? 1.08 : 1,
                 }}
                 transition={
@@ -281,15 +281,15 @@ export const CrestLiquidTabBar: React.FC<CrestLiquidTabBarProps> = ({
                 <span
                   className={`relative transition-colors duration-200 ${
                     isActive
-                      ? 'text-[#F5F3FF] drop-shadow-[0_0_10px_rgba(167,139,250,0.6)]'
+                      ? 'text-[#F5F3FF] drop-shadow-[0_0_8px_rgba(167,139,250,0.6)]'
                       : 'text-[#7C7399] group-hover:text-[#B8AFD4]'
                   }`}
                 >
-                  <Icon className="h-[20px] w-[20px]" strokeWidth={isActive ? 2.1 : 1.75} />
+                  <Icon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.1 : 1.75} />
 
                   {showBadge && (
                     <span
-                      className="absolute -top-1.5 -right-2 flex min-w-[15px] h-[15px] items-center justify-center rounded-full bg-[#A855F7] px-1 text-[9px] font-bold leading-none text-white shadow-[0_0_8px_rgba(168,85,247,0.85)] tabular-nums"
+                      className="absolute -top-1.5 -right-2 flex min-w-[14px] h-[14px] items-center justify-center rounded-full bg-[#A855F7] px-1 text-[8.5px] font-bold leading-none text-white shadow-[0_0_8px_rgba(168,85,247,0.85)] tabular-nums"
                       aria-hidden="true"
                     >
                       {typeof item.badge === 'number'
@@ -314,12 +314,12 @@ export const CrestLiquidTabBar: React.FC<CrestLiquidTabBarProps> = ({
                   transition={
                     prefersReducedMotion ? { duration: 0 } : { duration: 0.22, ease: 'easeOut' }
                   }
-                  className="mt-1 h-1.5 w-1.5 rounded-full bg-[#C4B5FD] shadow-[0_0_10px_2px_rgba(167,139,250,0.9)]"
+                  className="mt-0.5 h-1 w-1 rounded-full bg-[#C4B5FD] shadow-[0_0_8px_2px_rgba(167,139,250,0.9)]"
                 />
               </motion.span>
 
               <span
-                className={`mt-0.5 max-w-full truncate text-[10px] font-medium leading-none tracking-wide transition-colors duration-200 ${
+                className={`mt-0.5 max-w-full truncate text-[9.5px] font-medium leading-none tracking-wide transition-colors duration-200 ${
                   isActive ? 'text-[#EDE9FE]' : 'text-[#7C7399] group-hover:text-[#B8AFD4]'
                 }`}
               >

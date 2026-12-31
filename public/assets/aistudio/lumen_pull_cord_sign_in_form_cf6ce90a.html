@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumen — Pull-Cord Sign-In Form</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #14110e;
+      --card-bg: rgba(28, 23, 19, 0.78);
+      --card-bg-off: rgba(24, 20, 17, 0.5);
+      --card-border: rgba(255, 205, 130, 0.24);
+      --card-border-off: rgba(255, 205, 130, 0.1);
+      --text-main: #f8f3eb;
+      --text-muted: #9e9182;
+      --text-dim: #75695c;
+      --amber: #f7be65;
+      --amber-strong: #f2a83f;
+      --amber-dark: #3a2a14;
+      --input-bg: rgba(16, 13, 10, 0.8);
+      --input-border: rgba(255, 205, 130, 0.15);
+      --input-focus: rgba(255, 206, 120, 0.58);
+      --success: #8ce0a8;
+      --error: #ff8c7a;
+      --form-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .lp-scene {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: 0 16px 48px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 52% 40% at 50% 0%, rgba(48, 38, 28, 0.55), transparent 72%),
+        var(--bg);
+    }
+
+    /* Warm radial ambient room light */
+    .lp-glow {
+      position: fixed;
+      top: -140px;
+      left: 50%;
+      width: min(920px, 160vw);
+      height: min(760px, 120vh);
+      transform: translateX(-50%) scale(0.76);
+      border-radius: 50%;
+      background: radial-gradient(
+        circle at 50% 34%,
+        rgba(255, 204, 118, 0.34) 0%,
+        rgba(242, 168, 63, 0.16) 28%,
+        rgba(179, 108, 32, 0.06) 52%,
+        transparent 74%
+      );
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s var(--form-ease), transform 0.75s var(--form-ease);
+      z-index: 0;
+    }
+
+    .lp-scene.is-lit .lp-glow {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .lp-ambient-veil {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 22%, rgba(255, 198, 105, 0.08), transparent 65%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+      z-index: 0;
+    }
+
+    .lp-scene.is-lit .lp-ambient-veil {
+      opacity: 1;
+    }
+
+    /* Sound toggle */
+    .lp-sound-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 205, 130, 0.16);
+      background: rgba(24, 20, 16, 0.75);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .lp-sound-btn:hover {
+      color: var(--text-main);
+      border-color: rgba(255, 205, 130, 0.34);
+      background: rgba(34, 27, 21, 0.88);
+    }
+
+    .lp-sound-btn:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    .lp-sound-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .lp-sound-btn.is-on .lp-sound-dot {
+      background: var(--amber);
+      box-shadow: 0 0 8px rgba(255, 198, 102, 0.85);
+    }
+
+    /* Main centered stack using margin auto for universal centering */
+    .lp-stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 392px;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+    }
+
+    /* Lamp SVG wrapper */
+    .lp-lamp-wrap {
+      position: relative;
+      width: 220px;
+      height: 232px;
+      margin-left: auto;
+      margin-right: auto;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      transition: transform 0.65s var(--form-ease);
+      z-index: 5;
+    }
+
+    .lp-scene.is-lit .lp-lamp-wrap {
+      transform: translateY(-6px);
+    }
+
+    .lp-lamp-svg {
+      width: 220px;
+      height: 232px;
+      overflow: visible;
+      display: block;
+    }
+
+    /* Sleeping Zz animation */
+    .lp-zzz {
+      opacity: 1;
+      transition: opacity 0.35s ease, transform 0.45s ease;
+    }
+
+    .lp-scene.is-lit .lp-zzz {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.85);
+      pointer-events: none;
+    }
+
+    .lp-z {
+      fill: #8d8274;
+      font-family: "Inter", sans-serif;
+      font-weight: 700;
+      animation: floatZ 3.2s ease-in-out infinite;
+    }
+
+    .lp-z-2 {
+      animation-delay: 0.7s;
+    }
+
+    @keyframes floatZ {
+      0%, 100% {
+        transform: translateY(0);
+        opacity: 0.45;
+      }
+      50% {
+        transform: translateY(-5px);
+        opacity: 0.95;
+      }
+    }
+
+    /* Bulb glass transitions */
+    .lp-bulb-glass {
+      fill: url(#bulbOffGrad);
+      stroke: rgba(155, 144, 126, 0.34);
+      stroke-width: 1.5;
+      transition: filter 0.45s ease, stroke 0.45s ease;
+    }
+
+    .lp-scene.is-lit .lp-bulb-glass {
+      fill: url(#bulbOnGrad);
+      stroke: rgba(255, 224, 150, 0.85);
+      filter: url(#bulbGlowFilter);
+    }
+
+    .lp-bulb-inner-glow {
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    .lp-scene.is-lit .lp-bulb-inner-glow {
+      opacity: 1;
+    }
+
+    .lp-filament {
+      stroke: #564d42;
+      transition: stroke 0.3s ease;
+    }
+
+    .lp-scene.is-lit .lp-filament {
+      stroke: #fff6d6;
+    }
+
+    /* Expressions */
+    .lp-face-sleep {
+      opacity: 1;
+      transition: opacity 0.25s ease;
+    }
+
+    .lp-scene.is-lit .lp-face-sleep {
+      opacity: 0;
+    }
+
+    .lp-face-awake {
+      opacity: 0;
+      transform-origin: 110px 104px;
+      transform: scale(0.88);
+      transition: opacity 0.35s ease 0.06s, transform 0.45s var(--form-ease) 0.06s;
+    }
+
+    .lp-scene.is-lit .lp-face-awake {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Floating sparkles */
+    .lp-sparkles {
+      opacity: 0;
+      transition: opacity 0.55s ease;
+      pointer-events: none;
+    }
+
+    .lp-scene.is-lit .lp-sparkles {
+      opacity: 1;
+    }
+
+    .lp-sparkle {
+      fill: #ffd88a;
+      animation: twinkle 2.8s ease-in-out infinite;
+    }
+
+    .lp-sparkle:nth-child(2) { animation-delay: 0.6s; }
+    .lp-sparkle:nth-child(3) { animation-delay: 1.2s; }
+    .lp-sparkle:nth-child(4) { animation-delay: 1.8s; }
+    .lp-sparkle:nth-child(5) { animation-delay: 2.2s; }
+    .lp-sparkle:nth-child(6) { animation-delay: 0.9s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.75); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* Pull cord hitbox & knob */
+    .lp-cord-line {
+      stroke: #cfa256;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      fill: none;
+    }
+
+    .lp-cord-knob-group {
+      cursor: grab;
+      outline: none;
+    }
+
+    .lp-cord-knob-group:active {
+      cursor: grabbing;
+    }
+
+    .lp-cord-knob-group:focus-visible .lp-knob-ring {
+      opacity: 1;
+    }
+
+    .lp-knob-ring {
+      fill: none;
+      stroke: #ffda8e;
+      stroke-width: 1.5;
+      stroke-dasharray: 3 2;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .lp-knob-shadow {
+      fill: rgba(255, 200, 100, 0.28);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .lp-cord-knob-group:hover .lp-knob-shadow,
+    .lp-scene.is-dragging .lp-knob-shadow {
+      opacity: 1;
+    }
+
+    .lp-pull-hint {
+      position: absolute;
+      left: 128px;
+      top: 190px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      white-space: nowrap;
+      animation: hintBob 2.2s ease-in-out infinite;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .lp-scene.is-lit .lp-pull-hint,
+    .lp-scene.is-dragging .lp-pull-hint {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    @keyframes hintBob {
+      0%, 100% { transform: translateY(0); opacity: 0.65; }
+      50% { transform: translateY(4px); opacity: 1; }
+    }
+
+    .lp-lamp-pendulum {
+      transform-origin: 110px 0px;
+      transition: transform 0.12s ease-out;
+    }
+
+    /* Helper tip sits cleanly right beneath the lamp pull cord when OFF, never overlapping the form */
+    .lp-tip {
+      margin: 2px auto 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-align: center;
+      transition: opacity 0.35s ease, color 0.35s ease;
+    }
+
+    .lp-scene.is-lit .lp-tip {
+      color: var(--text-dim);
+    }
+
+    /* =====================================================================
+       THE FIX: Form UI starts lowered & dimmed, then smoothly glides UP
+       into place beneath the glowing bulb when the cord is pulled.
+       ===================================================================== */
+    .lp-card {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+      padding: 28px 28px 24px;
+      border-radius: 20px;
+      text-align: left;
+      background: var(--card-bg-off);
+      border: 1px solid var(--card-border-off);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 224, 165, 0.05);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+
+      /* OFF state: lowered down, dimmed, slightly scaled */
+      transform: translate3d(0, 76px, 0) scale(0.95);
+      opacity: 0.18;
+      filter: blur(1px);
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition:
+        transform 0.68s var(--form-ease),
+        opacity 0.52s ease,
+        filter 0.48s ease,
+        background 0.5s ease,
+        border-color 0.5s ease,
+        box-shadow 0.55s ease;
+    }
+
+    /* ON state: rises smoothly UP right beneath the bulb */
+    .lp-scene.is-lit .lp-card {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+      filter: blur(0);
+      pointer-events: auto;
+      background: var(--card-bg);
+      border-color: var(--card-border);
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.58),
+        0 -6px 40px rgba(255, 194, 96, 0.09),
+        inset 0 1px 0 rgba(255, 226, 168, 0.18);
+    }
+
+    .lp-card-header {
+      margin-bottom: 22px;
+    }
+
+    .lp-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .lp-orb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff2c9, #f2a83f 72%);
+      box-shadow: 0 0 12px rgba(255, 198, 102, 0.85);
+      flex-shrink: 0;
+    }
+
+    .lp-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .lp-subtitle {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .lp-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lp-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .lp-field.is-hidden {
+      display: none;
+    }
+
+    .lp-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #c8bcaa;
+    }
+
+    .lp-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .lp-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .lp-input::placeholder {
+      color: #6b6054;
+    }
+
+    .lp-input:focus {
+      border-color: var(--input-focus);
+      box-shadow: 0 0 0 3px rgba(255, 200, 110, 0.14);
+      background: rgba(20, 16, 12, 0.92);
+    }
+
+    .lp-input-password {
+      padding-right: 62px;
+    }
+
+    .lp-show-btn {
+      position: absolute;
+      right: 10px;
+      height: 28px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+
+    .lp-show-btn:hover {
+      color: var(--amber);
+      background: rgba(255, 205, 130, 0.08);
+    }
+
+    .lp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .lp-row.is-hidden {
+      display: none;
+    }
+
+    .lp-checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .lp-checkbox {
+      width: 15px;
+      height: 15px;
+      accent-color: #f2a83f;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .lp-link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--amber);
+      cursor: pointer;
+      transition: opacity 0.18s ease;
+    }
+
+    .lp-link-btn:hover {
+      opacity: 0.8;
+      text-decoration: underline;
+    }
+
+    .lp-submit {
+      width: 100%;
+      height: 46px;
+      margin-top: 4px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #ffce78 0%, #f2a83f 100%);
+      color: var(--amber-dark);
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      box-shadow:
+        0 8px 22px rgba(242, 168, 63, 0.25),
+        inset 0 1px 0 rgba(255, 244, 214, 0.65);
+      transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .lp-submit:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow:
+        0 10px 26px rgba(242, 168, 63, 0.34),
+        inset 0 1px 0 rgba(255, 244, 214, 0.72);
+    }
+
+    .lp-submit:active {
+      transform: translateY(0);
+      filter: brightness(0.98);
+    }
+
+    .lp-submit:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+
+    .lp-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 20px 0 12px;
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+
+    .lp-divider::before,
+    .lp-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(255, 205, 130, 0.1);
+    }
+
+    .lp-footer {
+      text-align: center;
+    }
+
+    .lp-footer-btn {
+      background: none;
+      border: none;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      border-radius: 8px;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+
+    .lp-footer-btn:hover {
+      color: var(--amber);
+      background: rgba(255, 205, 130, 0.06);
+    }
+
+    .lp-status {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      border: 1px solid transparent;
+    }
+
+    .lp-status.is-visible {
+      display: block;
+    }
+
+    .lp-status.is-success {
+      background: rgba(140, 224, 168, 0.1);
+      border-color: rgba(140, 224, 168, 0.28);
+      color: var(--success);
+    }
+
+    .lp-status.is-error {
+      background: rgba(255, 140, 122, 0.1);
+      border-color: rgba(255, 140, 122, 0.28);
+      color: var(--error);
+    }
+
+    .lp-status.is-info {
+      background: rgba(255, 205, 130, 0.1);
+      border-color: rgba(255, 205, 130, 0.26);
+      color: #f6d598;
+    }
+
+    @media (max-width: 440px) {
+      .lp-card {
+        padding: 24px 20px 20px;
+        border-radius: 18px;
+      }
+
+      .lp-lamp-wrap {
+        transform: scale(0.94);
+        transform-origin: top center;
+      }
+
+      .lp-scene.is-lit .lp-lamp-wrap {
+        transform: translateY(-6px) scale(0.94);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.15s !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="lp-scene" id="scene">
+    <div class="lp-glow" aria-hidden="true"></div>
+    <div class="lp-ambient-veil" aria-hidden="true"></div>
+
+    <button
+      type="button"
+      class="lp-sound-btn is-on"
+      id="soundToggle"
+      aria-pressed="true"
+      aria-label="Toggle pull-cord sound effects"
+    >
+      <span class="lp-sound-dot" aria-hidden="true"></span>
+      <span id="soundLabel">sound on</span>
+    </button>
+
+    <div class="lp-stage">
+      <!-- Hanging Light Bulb & Interactive Pull Cord -->
+      <div class="lp-lamp-wrap" id="lampWrap">
+        <svg
+          class="lp-lamp-svg"
+          viewBox="0 0 220 232"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          role="img"
+          aria-label="Hanging pull-cord light bulb"
+        >
+          <defs>
+            <radialGradient id="bulbOffGrad" cx="46%" cy="38%" r="62%">
+              <stop offset="0%" stop-color="#696054" />
+              <stop offset="58%" stop-color="#484138" />
+              <stop offset="100%" stop-color="#2e2923" />
+            </radialGradient>
+
+            <radialGradient id="bulbOnGrad" cx="50%" cy="42%" r="58%">
+              <stop offset="0%" stop-color="#fffdf0" />
+              <stop offset="38%" stop-color="#ffe7a3" />
+              <stop offset="76%" stop-color="#f7b754" />
+              <stop offset="100%" stop-color="#d98229" />
+            </radialGradient>
+
+            <radialGradient id="bulbInnerAura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(255, 224, 140, 0.55)" />
+              <stop offset="55%" stop-color="rgba(247, 178, 72, 0.22)" />
+              <stop offset="100%" stop-color="rgba(247, 178, 72, 0)" />
+            </radialGradient>
+
+            <linearGradient id="capGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#5b5246" />
+              <stop offset="30%" stop-color="#9e907b" />
+              <stop offset="55%" stop-color="#c3b39a" />
+              <stop offset="85%" stop-color="#6b6052" />
+              <stop offset="100%" stop-color="#443d34" />
+            </linearGradient>
+
+            <linearGradient id="knobGrad" x1="25%" y1="20%" x2="80%" y2="90%">
+              <stop offset="0%" stop-color="#ffe6a8" />
+              <stop offset="45%" stop-color="#e5ae53" />
+              <stop offset="100%" stop-color="#9a6823" />
+            </linearGradient>
+
+            <filter id="bulbGlowFilter" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="8" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Ceiling bracket (fixed) -->
+          <path d="M90 0 H130 L124 8 H96 Z" fill="#2b251f" stroke="rgba(255,205,130,0.14)" stroke-width="1" />
+
+          <!-- Swinging pendulum group -->
+          <g class="lp-lamp-pendulum" id="pendulum">
+            <circle class="lp-bulb-inner-glow" cx="110" cy="108" r="68" fill="url(#bulbInnerAura)" />
+
+            <g class="lp-sparkles">
+              <circle class="lp-sparkle" cx="56" cy="82" r="2.2" />
+              <circle class="lp-sparkle" cx="164" cy="76" r="1.9" />
+              <circle class="lp-sparkle" cx="48" cy="122" r="1.6" />
+              <circle class="lp-sparkle" cx="172" cy="118" r="2.3" />
+              <circle class="lp-sparkle" cx="68" cy="148" r="1.5" />
+              <circle class="lp-sparkle" cx="152" cy="144" r="1.7" />
+            </g>
+
+            <line x1="110" y1="6" x2="110" y2="44" stroke="#3c352d" stroke-width="2.6" />
+
+            <rect x="94" y="42" width="32" height="24" rx="5" fill="url(#capGrad)" />
+            <line x1="95" y1="49" x2="125" y2="49" stroke="rgba(40,34,27,0.45)" stroke-width="1.6" />
+            <line x1="95" y1="55" x2="125" y2="55" stroke="rgba(40,34,27,0.45)" stroke-width="1.6" />
+            <line x1="96" y1="61" x2="124" y2="61" stroke="rgba(40,34,27,0.45)" stroke-width="1.6" />
+            <path d="M98 42 Q110 36 122 42" fill="#5e5447" />
+
+            <path
+              class="lp-bulb-glass"
+              d="M94 64
+                 C94 74, 72 82, 72 108
+                 C72 132, 88 150, 110 150
+                 C132 150, 148 132, 148 108
+                 C148 82, 126 74, 126 64 Z"
+            />
+
+            <path
+              d="M84 95 C84 88, 90 80, 96 76"
+              stroke="rgba(255,255,255,0.28)"
+              stroke-width="3"
+              stroke-linecap="round"
+            />
+
+            <path
+              class="lp-filament"
+              d="M101 66 V84 Q105 78 110 84 Q115 78 119 84 V66"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+            />
+
+            <g class="lp-face-sleep">
+              <path d="M93 106 Q98 109 103 106" stroke="#221d18" stroke-width="2.4" stroke-linecap="round" fill="none" />
+              <path d="M117 106 Q122 109 127 106" stroke="#221d18" stroke-width="2.4" stroke-linecap="round" fill="none" />
+              <line x1="106" y1="120" x2="114" y2="120" stroke="#221d18" stroke-width="2.2" stroke-linecap="round" />
+            </g>
+
+            <g class="lp-face-awake">
+              <ellipse cx="89" cy="117" rx="7" ry="4.2" fill="rgba(242, 125, 118, 0.45)" />
+              <ellipse cx="131" cy="117" rx="7" ry="4.2" fill="rgba(242, 125, 118, 0.45)" />
+              <circle cx="97" cy="107" r="5" fill="#2c1f10" />
+              <circle cx="95.4" cy="105.2" r="1.7" fill="#fffdf5" />
+              <circle cx="123" cy="107" r="5" fill="#2c1f10" />
+              <circle cx="121.4" cy="105.2" r="1.7" fill="#fffdf5" />
+              <path d="M102 119 Q110 127 118 119" stroke="#3a2510" stroke-width="2.5" stroke-linecap="round" fill="none" />
+            </g>
+
+            <g class="lp-zzz">
+              <text class="lp-z" x="150" y="84" font-size="16">Z</text>
+              <text class="lp-z lp-z-2" x="163" y="72" font-size="12">z</text>
+            </g>
+
+            <rect x="106" y="148" width="8" height="4" rx="1.5" fill="#b58d46" />
+
+            <path class="lp-cord-line" id="cordPath" d="M110 152 Q110 174 110 196" />
+
+            <g
+              class="lp-cord-knob-group"
+              id="cordKnob"
+              transform="translate(110, 198)"
+              role="button"
+              tabindex="0"
+              aria-label="Pull cord to turn light on and raise the sign-in form"
+              aria-pressed="false"
+            >
+              <circle class="lp-knob-shadow" r="18" />
+              <circle class="lp-knob-ring" r="14" />
+              <circle r="24" fill="transparent" />
+              <circle r="7.5" fill="url(#knobGrad)" stroke="rgba(255,235,180,0.65)" stroke-width="1" />
+              <circle cx="-2.2" cy="-2.2" r="2" fill="rgba(255,250,232,0.75)" />
+            </g>
+          </g>
+        </svg>
+
+        <span class="lp-pull-hint" id="pullHint">↓ pull</span>
+      </div>
+
+      <p class="lp-tip" id="tipText">Drag &amp; release the brass bead — or click / press Space.</p>
+
+      <!-- Sign-in / Create-account Card -->
+      <section class="lp-card" id="authCard" aria-label="Authentication form">
+        <header class="lp-card-header">
+          <div class="lp-brand">
+            <span class="lp-orb" aria-hidden="true"></span>
+            <h1 class="lp-title">Lumen</h1>
+          </div>
+          <p class="lp-subtitle" id="cardSubtitle">Welcome back — the light’s on for you.</p>
+        </header>
+
+        <form class="lp-form" id="authForm" novalidate>
+          <div class="lp-field is-hidden" id="nameField">
+            <label class="lp-label" for="nameInput">Full name</label>
+            <input
+              class="lp-input"
+              id="nameInput"
+              name="name"
+              type="text"
+              autocomplete="name"
+              placeholder="Amina Rahman"
+            />
+          </div>
+
+          <div class="lp-field">
+            <label class="lp-label" for="emailInput">Email</label>
+            <input
+              class="lp-input"
+              id="emailInput"
+              name="email"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              required
+            />
+          </div>
+
+          <div class="lp-field">
+            <label class="lp-label" for="passwordInput">Password</label>
+            <div class="lp-input-wrap">
+              <input
+                class="lp-input lp-input-password"
+                id="passwordInput"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="••••••••"
+                required
+              />
+              <button
+                type="button"
+                class="lp-show-btn"
+                id="togglePassword"
+                aria-label="Show password"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div class="lp-row" id="optionsRow">
+            <label class="lp-checkbox-label">
+              <input type="checkbox" class="lp-checkbox" id="rememberMe" />
+              <span>Remember me</span>
+            </label>
+            <button type="button" class="lp-link-btn" id="forgotBtn">Forgot?</button>
+          </div>
+
+          <button type="submit" class="lp-submit" id="submitBtn">Sign in</button>
+
+          <div class="lp-status" id="statusBanner" role="status" aria-live="polite"></div>
+        </form>
+
+        <div class="lp-divider"><span id="dividerLabel">new here?</span></div>
+
+        <div class="lp-footer">
+          <button type="button" class="lp-footer-btn" id="modeToggleBtn">Create an account</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const scene = document.getElementById("scene");
+      const authCard = document.getElementById("authCard");
+      const pendulum = document.getElementById("pendulum");
+      const cordPath = document.getElementById("cordPath");
+      const cordKnob = document.getElementById("cordKnob");
+      const soundToggle = document.getElementById("soundToggle");
+      const soundLabel = document.getElementById("soundLabel");
+      const tipText = document.getElementById("tipText");
+
+      const authForm = document.getElementById("authForm");
+      const cardSubtitle = document.getElementById("cardSubtitle");
+      const nameField = document.getElementById("nameField");
+      const nameInput = document.getElementById("nameInput");
+      const emailInput = document.getElementById("emailInput");
+      const passwordInput = document.getElementById("passwordInput");
+      const togglePassword = document.getElementById("togglePassword");
+      const optionsRow = document.getElementById("optionsRow");
+      const rememberMe = document.getElementById("rememberMe");
+      const forgotBtn = document.getElementById("forgotBtn");
+      const submitBtn = document.getElementById("submitBtn");
+      const statusBanner = document.getElementById("statusBanner");
+      const dividerLabel = document.getElementById("dividerLabel");
+      const modeToggleBtn = document.getElementById("modeToggleBtn");
+
+      let isLit = false;
+      let isSignUp = false;
+      let soundEnabled = true;
+      let audioCtx = null;
+      let humGain = null;
+      let humOsc = null;
+
+      const ANCHOR_X = 110;
+      const ANCHOR_Y = 152;
+      const REST_Y = 198;
+      const MAX_PULL_Y = 58;
+      const PULL_THRESHOLD = 28;
+      const MAX_SWAY_X = 36;
+      const FORM_DROP_PX = 76;
+
+      let dragging = false;
+      let pointerId = null;
+      let startClientX = 0;
+      let startClientY = 0;
+      let didDragFar = false;
+
+      let knobX = ANCHOR_X;
+      let knobY = REST_Y;
+      let velX = 0;
+      let velY = 0;
+      let swayAngle = 0;
+      let swayVel = 0;
+      let rafId = null;
+
+      try {
+        const savedEmail = localStorage.getItem("lumen_remember_email");
+        if (savedEmail) {
+          emailInput.value = savedEmail;
+          rememberMe.checked = true;
+        }
+      } catch (_) {}
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return null;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playClick(turningOn) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(turningOn ? 320 : 210, now);
+        osc.frequency.exponentialRampToValueAtTime(turningOn ? 580 : 120, now + 0.055);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      function updateHum(active) {
+        if (!soundEnabled || !active) {
+          if (humGain && audioCtx) {
+            const now = audioCtx.currentTime;
+            humGain.gain.cancelScheduledValues(now);
+            humGain.gain.setTargetAtTime(0.0001, now, 0.08);
+          }
+          return;
+        }
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        if (!humOsc) {
+          humOsc = ctx.createOscillator();
+          humGain = ctx.createGain();
+          humOsc.type = "sine";
+          humOsc.frequency.value = 110;
+          humGain.gain.value = 0.0001;
+          humOsc.connect(humGain);
+          humGain.connect(ctx.destination);
+          humOsc.start();
+        }
+        const now = ctx.currentTime;
+        humGain.gain.cancelScheduledValues(now);
+        humGain.gain.setTargetAtTime(0.008, now, 0.25);
+      }
+
+      soundToggle.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        soundToggle.classList.toggle("is-on", soundEnabled);
+        soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+        soundLabel.textContent = soundEnabled ? "sound on" : "sound off";
+        if (!soundEnabled) {
+          updateHum(false);
+        } else if (isLit) {
+          updateHum(true);
+        }
+      });
+
+      function renderCord() {
+        const ctrlX = ANCHOR_X + (knobX - ANCHOR_X) * 0.45;
+        const ctrlY = ANCHOR_Y + (knobY - ANCHOR_Y) * 0.55;
+        cordPath.setAttribute(
+          "d",
+          `M${ANCHOR_X} ${ANCHOR_Y} Q${ctrlX.toFixed(2)} ${ctrlY.toFixed(2)} ${knobX.toFixed(2)} ${(knobY - 2).toFixed(2)}`
+        );
+        cordKnob.setAttribute("transform", `translate(${knobX.toFixed(2)}, ${knobY.toFixed(2)})`);
+        pendulum.style.transform = `rotate(${swayAngle.toFixed(2)}deg)`;
+      }
+
+      function stopSpringLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      function startSpringLoop() {
+        stopSpringLoop();
+        const step = () => {
+          const stiffness = 0.16;
+          const damping = 0.74;
+
+          velX = (velX + (ANCHOR_X - knobX) * stiffness) * damping;
+          velY = (velY + (REST_Y - knobY) * stiffness) * damping;
+          knobX += velX;
+          knobY += velY;
+
+          swayVel = (swayVel + (0 - swayAngle) * 0.1) * 0.86;
+          swayAngle += swayVel;
+
+          renderCord();
+
+          const settled =
+            Math.abs(knobX - ANCHOR_X) < 0.08 &&
+            Math.abs(knobY - REST_Y) < 0.08 &&
+            Math.abs(velX) < 0.08 &&
+            Math.abs(velY) < 0.08 &&
+            Math.abs(swayAngle) < 0.04 &&
+            Math.abs(swayVel) < 0.04;
+
+          if (settled) {
+            knobX = ANCHOR_X;
+            knobY = REST_Y;
+            swayAngle = 0;
+            renderCord();
+            stopSpringLoop();
+            return;
+          }
+          rafId = requestAnimationFrame(step);
+        };
+        rafId = requestAnimationFrame(step);
+      }
+
+      function setLit(nextLit, focusEmail = true) {
+        isLit = nextLit;
+        scene.classList.toggle("is-lit", isLit);
+        cordKnob.setAttribute("aria-pressed", String(isLit));
+        cordKnob.setAttribute(
+          "aria-label",
+          isLit
+            ? "Pull cord to turn light off and lower the sign-in form"
+            : "Pull cord to turn light on and raise the sign-in form"
+        );
+        tipText.textContent = isLit
+          ? "Pull the cord again to turn the light off."
+          : "Drag & release the brass bead — or click / press Space.";
+
+        authCard.style.transform = "";
+        authCard.style.opacity = "";
+        authCard.style.filter = "";
+
+        playClick(isLit);
+        updateHum(isLit);
+
+        if (isLit && focusEmail) {
+          setTimeout(() => {
+            if (isLit) {
+              (isSignUp ? nameInput : emailInput).focus({ preventScroll: true });
+            }
+          }, 380);
+        }
+      }
+
+      cordKnob.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        stopSpringLoop();
+        dragging = true;
+        didDragFar = false;
+        pointerId = e.pointerId;
+        startClientX = e.clientX;
+        startClientY = e.clientY;
+        scene.classList.add("is-dragging");
+        cordKnob.setPointerCapture(pointerId);
+        authCard.style.transition = "none";
+      });
+
+      cordKnob.addEventListener("pointermove", (e) => {
+        if (!dragging || e.pointerId !== pointerId) return;
+
+        const rawDx = e.clientX - startClientX;
+        const rawDy = e.clientY - startClientY;
+
+        const dx = Math.max(-MAX_SWAY_X, Math.min(MAX_SWAY_X, rawDx * 0.55));
+        const dy = Math.max(-8, Math.min(MAX_PULL_Y, rawDy * 0.85));
+
+        if (Math.abs(dy) > 6 || Math.abs(dx) > 6) {
+          didDragFar = true;
+        }
+
+        knobX = ANCHOR_X + dx;
+        knobY = REST_Y + dy;
+        swayAngle = -dx * 0.16;
+        renderCord();
+
+        // Live tactile coupling: as you pull down, the form starts rising immediately
+        const progress = Math.max(0, Math.min(1, dy / MAX_PULL_Y));
+        if (!isLit) {
+          const previewY = FORM_DROP_PX * (1 - progress * 0.55);
+          authCard.style.transform = `translate3d(0, ${previewY.toFixed(1)}px, 0) scale(${(0.95 + progress * 0.03).toFixed(3)})`;
+          authCard.style.opacity = (0.18 + progress * 0.35).toFixed(3);
+          authCard.style.filter = `blur(${(1.0 * (1 - progress * 0.65)).toFixed(2)}px)`;
+        } else {
+          const previewY = progress * 18;
+          authCard.style.transform = `translate3d(0, ${previewY.toFixed(1)}px, 0) scale(${(1 - progress * 0.02).toFixed(3)})`;
+          authCard.style.opacity = (1 - progress * 0.25).toFixed(3);
+        }
+      });
+
+      function endDrag(e) {
+        if (!dragging || (e && e.pointerId !== pointerId)) return;
+        dragging = false;
+        scene.classList.remove("is-dragging");
+
+        if (cordKnob.hasPointerCapture && pointerId !== null && cordKnob.hasPointerCapture(pointerId)) {
+          cordKnob.releasePointerCapture(pointerId);
+        }
+
+        const pullDistance = knobY - REST_Y;
+        const shouldToggle = pullDistance >= PULL_THRESHOLD || !didDragFar;
+
+        authCard.style.transition = "";
+
+        if (shouldToggle) {
+          setLit(!isLit, true);
+        } else {
+          authCard.style.transform = "";
+          authCard.style.opacity = "";
+          authCard.style.filter = "";
+        }
+
+        swayVel = -swayAngle * 0.28 + (knobX - ANCHOR_X) * 0.06;
+        velY = -pullDistance * 0.14;
+        startSpringLoop();
+        pointerId = null;
+      }
+
+      cordKnob.addEventListener("pointerup", endDrag);
+      cordKnob.addEventListener("pointercancel", endDrag);
+
+      cordKnob.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          knobY = REST_Y + 34;
+          renderCord();
+          setLit(!isLit, true);
+          startSpringLoop();
+        }
+      });
+
+      togglePassword.addEventListener("click", () => {
+        const isPassword = passwordInput.type === "password";
+        passwordInput.type = isPassword ? "text" : "password";
+        togglePassword.textContent = isPassword ? "Hide" : "Show";
+        togglePassword.setAttribute("aria-label", isPassword ? "Hide password" : "Show password");
+      });
+
+      function setStatus(type, message) {
+        statusBanner.className = `lp-status is-visible is-${type}`;
+        statusBanner.textContent = message;
+      }
+
+      function clearStatus() {
+        statusBanner.className = "lp-status";
+        statusBanner.textContent = "";
+      }
+
+      modeToggleBtn.addEventListener("click", () => {
+        isSignUp = !isSignUp;
+        clearStatus();
+        nameField.classList.toggle("is-hidden", !isSignUp);
+        optionsRow.classList.toggle("is-hidden", isSignUp);
+
+        if (isSignUp) {
+          cardSubtitle.textContent = "Step into the light — create your Lumen account.";
+          submitBtn.textContent = "Create account";
+          dividerLabel.textContent = "already have an account?";
+          modeToggleBtn.textContent = "Sign in instead";
+          passwordInput.setAttribute("autocomplete", "new-password");
+        } else {
+          cardSubtitle.textContent = "Welcome back — the light’s on for you.";
+          submitBtn.textContent = "Sign in";
+          dividerLabel.textContent = "new here?";
+          modeToggleBtn.textContent = "Create an account";
+          passwordInput.setAttribute("autocomplete", "current-password");
+        }
+      });
+
+      forgotBtn.addEventListener("click", () => {
+        const email = emailInput.value.trim();
+        if (!email) {
+          setStatus("info", "Enter your email address above and we’ll send a reset link.");
+          emailInput.focus();
+          return;
+        }
+        setStatus("info", `Demo mode: a password reset link would be sent to ${email}.`);
+      });
+
+      authForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        clearStatus();
+
+        const name = nameInput.value.trim();
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+
+        if (isSignUp && name.length < 2) {
+          setStatus("error", "Please enter your full name.");
+          nameInput.focus();
+          return;
+        }
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setStatus("error", "Please enter a valid email address.");
+          emailInput.focus();
+          return;
+        }
+
+        if (password.length < 6) {
+          setStatus("error", "Password must be at least 6 characters.");
+          passwordInput.focus();
+          return;
+        }
+
+        submitBtn.disabled = true;
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = isSignUp ? "Creating account…" : "Signing in…";
+
+        try {
+          if (rememberMe.checked) {
+            localStorage.setItem("lumen_remember_email", email);
+          } else {
+            localStorage.removeItem("lumen_remember_email");
+          }
+        } catch (_) {}
+
+        setTimeout(() => {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
+          if (isSignUp) {
+            setStatus("success", `Welcome aboard, ${name}! Your demo account for ${email} is ready.`);
+          } else {
+            setStatus("success", `Signed in as ${email}. Connect this handler to your auth API.`);
+          }
+        }, 650);
+      });
+
+      renderCord();
+    })();
+  </script>
+</body>
+</html>

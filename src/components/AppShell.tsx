@@ -37,6 +37,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     []
   );
 
+  if (route.name === 'sign_in') {
+    return (
+      <div className="min-h-[100dvh] w-full bg-[#120E0B] text-[#F7F0E8]">
+        <main className="w-full min-h-[100dvh]">{children}</main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-[100dvh] w-full bg-mg-canvas text-mg-primary sm:flex sm:justify-center">
       {/* Crisp 430px centered mobile-first Android app shell on desktop, full width on mobile */}
@@ -44,7 +52,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <main
           className={
             showChrome
-              ? 'w-full flex-1 px-4 pt-5 pb-[118px] sm:px-5'
+              ? 'w-full flex-1 px-4 pt-5 pb-[96px] sm:px-5'
               : 'w-full flex-1'
           }
         >
@@ -53,7 +61,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         {/* Crest Liquid Bottom Navigation Bar (hidden on SignInScreen & detail routes) */}
         {showChrome && (
-          <div className="pointer-events-none fixed bottom-4 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 px-3">
+          <div className="pointer-events-none fixed bottom-3.5 left-1/2 z-40 w-full max-w-[330px] -translate-x-1/2 px-3">
             <CrestLiquidTabBar
               items={tabItems}
               activeId={route.name}

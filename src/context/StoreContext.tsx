@@ -42,6 +42,11 @@ import {
   TRAVEL_POSTS,
 } from '../data/repository';
 import { BUSINESS_INFO } from '../data/businessInfo';
+import {
+  authenticateWithCredentials,
+  registerWithCredentials,
+  updateAccountPassword,
+} from '../utils/authStore';
 
 const STATE_STORAGE_KEY = 'amishghar_app_state_v2';
 const LEGACY_ONBOARDING_KEY = 'amishghar_local_prefs_v1';
@@ -259,7 +264,9 @@ interface StoreContextValue extends PersistedState {
   navigate: (next: AppRoute, options?: { replace?: boolean }) => void;
   goBack: () => void;
   completeOnboarding: () => void;
-  signInWithEmail: (email: string, password: string, name?: string) => void;
+  signInWithEmail: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  signUpWithEmail: (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  resetPassword: (email: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
   continueAsGuest: () => void;
   clearAuthError: () => void;
   signOut: () => void;
@@ -317,7 +324,7 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(() => loadPersistedState());
   const [authReady] = useState(true);
-  const [authLoading] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [history, setHistory] = useState<AppRoute[]>(() => {
@@ -477,15 +484,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setHistory([{ name: state.isSignedIn ? 'home' : 'sign_in' }]);
   }, [state.isSignedIn]);
 
-  const signInWithEmail = useCallback((email: string, _password: string, name?: string) => {
-    const cleanEmail = clampString(email, 120);
-    const customName = name ? clampString(name, 80) : '';
-    const rawName = customName || cleanEmail.split('@')[0]?.replace(/[._-]+/g, ' ') || 'Member';
-    const displayName = rawName
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((part) => part[0].toUpperCase() + part.slice(1))
-      .join(' ') || 'Member';
+  const completeSessionSignIn = useCallback((rawName: string, rawEmail: string, welcomePrefix: string) => {
+    const cleanEmail = clampString(rawEmail, 120);
+    const displayName =
+      clampString(rawName, 80)
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((part) => part[0].toUpperCase() + part.slice(1))
+        .join(' ') || 'Member';
     const initials = makeInitials(displayName);
     setAuthError(null);
     setState((prev) => ({
@@ -500,8 +506,81 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       },
     }));
     setHistory([{ name: 'home' }]);
-    setToastMessage(`Welcome, ${displayName}`);
+    setToastMessage(`${welcomePrefix}, ${displayName}`);
   }, []);
+
+  const signInWithEmail = useCallback(
+    async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+      setAuthError(null);
+      setAuthLoading(true);
+      try {
+        const result = await authenticateWithCredentials(email, password);
+        if (!result.ok) {
+          setAuthError(result.error);
+          return { ok: false, error: result.error };
+        }
+        completeSessionSignIn(result.user.name, result.user.email, 'Welcome back');
+        return { ok: true };
+      } catch {
+        const msg = 'Unable to sign in right now. Please try again.';
+        setAuthError(msg);
+        return { ok: false, error: msg };
+      } finally {
+        setAuthLoading(false);
+      }
+    },
+    [completeSessionSignIn]
+  );
+
+  const signUpWithEmail = useCallback(
+    async (
+      name: string,
+      email: string,
+      password: string
+    ): Promise<{ ok: boolean; error?: string }> => {
+      setAuthError(null);
+      setAuthLoading(true);
+      try {
+        const result = await registerWithCredentials(name, email, password);
+        if (!result.ok) {
+          setAuthError(result.error);
+          return { ok: false, error: result.error };
+        }
+        completeSessionSignIn(result.user.name, result.user.email, 'Welcome');
+        return { ok: true };
+      } catch {
+        const msg = 'Unable to create account right now. Please try again.';
+        setAuthError(msg);
+        return { ok: false, error: msg };
+      } finally {
+        setAuthLoading(false);
+      }
+    },
+    [completeSessionSignIn]
+  );
+
+  const resetPassword = useCallback(
+    async (email: string, newPassword: string): Promise<{ ok: boolean; error?: string }> => {
+      setAuthError(null);
+      setAuthLoading(true);
+      try {
+        const result = await updateAccountPassword(email, newPassword);
+        if (!result.ok) {
+          setAuthError(result.error);
+          return { ok: false, error: result.error };
+        }
+        setToastMessage('Password updated — you can now sign in');
+        return { ok: true };
+      } catch {
+        const msg = 'Unable to update password right now.';
+        setAuthError(msg);
+        return { ok: false, error: msg };
+      } finally {
+        setAuthLoading(false);
+      }
+    },
+    []
+  );
 
   const continueAsGuest = useCallback(() => {
     setAuthError(null);
@@ -922,6 +1001,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     goBack,
     completeOnboarding,
     signInWithEmail,
+    signUpWithEmail,
+    resetPassword,
     continueAsGuest,
     clearAuthError,
     signOut,
