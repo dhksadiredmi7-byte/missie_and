@@ -60,7 +60,8 @@ export const SignInScreen: React.FC = () => {
       setFormNotice('Password must be at least 6 characters.');
       return;
     }
-    setFormNotice(null);\n    await signInWithEmail(email, password);
+    setFormNotice(null);
+    await signInWithEmail(email, password);
   };
 
   return (
@@ -299,7 +300,12 @@ export const SignInScreen: React.FC = () => {
                   >
                     Cancel
                   </button>
-                  <PrimaryButton onClick={async () => {\n                    if (!resetEmail.trim() || !resetEmail.includes('@')) { setFormNotice('Please enter a valid email address.'); return; }\n                    try { await sendPasswordReset(resetEmail); setResetSent(true); setFormNotice(null); } catch { setResetSent(false); }\n                  }} disabled={authLoading} className="h-[44px] px-5 text-xs">\n                    {authLoading ? 'Sending…' : 'Send reset email'}\n                  </PrimaryButton>
+                  <PrimaryButton onClick={async () => {
+                    if (!resetEmail.trim() || !resetEmail.includes('@')) { setFormNotice('Please enter a valid email address.'); return; }
+                    try { await sendPasswordReset(resetEmail); setResetSent(true); setFormNotice(null); } catch { setResetSent(false); }
+                  }} disabled={authLoading} className="h-[44px] px-5 text-xs">
+                    {authLoading ? 'Sending…' : 'Send reset email'}
+                  </PrimaryButton>
                 </div>
               </div>
             ) : (
