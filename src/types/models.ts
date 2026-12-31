@@ -306,5 +306,4 @@ export type AppRoute =
   | { name: 'notification_settings' }
   | { name: 'currency' }
   | { name: 'work_with_me' }
-  | { name: 'license_admin' }
   | { name: 'static_info'; kind: 'privacy' | 'terms' | 'contact' };

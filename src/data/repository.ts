@@ -12,25 +12,25 @@ import { APP_IMAGES } from './assets';
 
 export const ONBOARDING_SLIDES: OnboardingSlide[] = [
   {
-    eyebrow: 'HI, WELCOME TO AMISHGHAR',
-    title: 'Good style,\ngood mood',
-    body: 'Daily looks starting at ৳100, slow travel notes, and homemade Amish Food that make an ordinary day feel lovely.',
+    eyebrow: 'WELCOME TO AMISHGHAR',
+    title: 'Everyday style\nstarting at ৳100',
+    body: 'Curated clothes for Men & Women at honest flat-rate pricing, designed for effortless daily wear.',
     palette: { startHex: '#4A372B', midHex: '#8C6B54', endHex: '#C7AD93', accentHex: '#E8D5BF', motif: 'sun' },
     imageUri: APP_IMAGES.clothesEditorial,
   },
   {
-    eyebrow: 'TRAVEL WITH ME',
-    title: 'Places I keep\ngoing back to',
-    body: 'Journal notes, vlogs, and the cafés, beaches, and homestyle dishes I would send a friend to.',
-    palette: { startHex: '#284757', midHex: '#6B8A94', endHex: '#D9B68E', accentHex: '#F5E6D3', motif: 'arch' },
-    imageUri: APP_IMAGES.womensFashion,
+    eyebrow: 'FRESH AMISH FOOD',
+    title: 'Homestyle taste,\nmade fresh daily',
+    body: 'Warm bhuna khichuri, crisp singara, authentic mishti doi, and chilled lassi prepared with care.',
+    palette: { startHex: '#7B4A1E', midHex: '#C4863A', endHex: '#F2DCB8', accentHex: '#3E220C', motif: 'arch' },
+    imageUri: APP_IMAGES.amishFood,
   },
   {
-    eyebrow: 'SHOP MY FAVOURITES',
-    title: 'Wear the look\nin a tap',
-    body: 'Every outfit comes with its pieces, plus fresh daily Amish Food ready to explore and save.',
+    eyebrow: 'SIMPLE & BILINGUAL',
+    title: 'Shop your way\nin one tap',
+    body: 'Switch seamlessly between EN & বাংলা, Light & Dark modes, and manage your bag and orders with ease.',
     palette: { startHex: '#3E2D24', midHex: '#9C7252', endHex: '#DCC4AD', accentHex: '#FBF7F1', motif: 'sparkle' },
-    imageUri: APP_IMAGES.amishFood,
+    imageUri: APP_IMAGES.womensFashion,
   },
 ];
 

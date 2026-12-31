@@ -8,12 +8,10 @@ import {
   Pencil,
   Phone,
   Shirt,
-  ShieldCheck,
   UtensilsCrossed,
 } from 'lucide-react';
 import { AppearanceMode } from '../types/models';
 import { useStore } from '../context/StoreContext';
-import { formatRemainingDuration } from '../licensing/licenseEngine';
 import { BUSINESS_INFO } from '../data/businessInfo';
 import { BrandWordmark, LanguageTogglePill, PrimaryButton } from '../components/CommonUI';
 
@@ -74,33 +72,8 @@ export const AboutScreen: React.FC = () => {
     resetDemoData,
     showToast,
     signOut,
-    licenseEval,
-    licenseGateState,
-    isOwnerAdmin,
   } = useStore();
   const isBn = language === 'BN';
-
-  const licenseSummary = isOwnerAdmin
-    ? isBn
-      ? 'মালিক (স্থায়ী)'
-      : 'Owner · Unlimited'
-    : licenseGateState === 'PERMANENT'
-    ? isBn
-      ? 'স্থায়ী লাইসেন্স'
-      : 'Permanent License'
-    : licenseGateState === 'ACTIVE' && licenseEval
-    ? `${isBn ? 'ট্রায়াল' : 'Trial'} · ${formatRemainingDuration(licenseEval.remainingMs, isBn)}`
-    : licenseGateState === 'SUSPENDED'
-    ? isBn
-      ? 'স্থগিত'
-      : 'Suspended'
-    : licenseGateState === 'EXPIRED'
-    ? isBn
-      ? 'মেয়াদ শেষ'
-      : 'Expired'
-    : isBn
-    ? 'যাচাই হচ্ছে…'
-    : 'Checking…';
 
   const [contactInfo, setContactInfo] = useState<ContactInfo>(() => loadContactInfo());
   const [showEditModal, setShowEditModal] = useState(false);
@@ -293,26 +266,10 @@ export const AboutScreen: React.FC = () => {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-mg-primary">{user.name}</p>
               <p className="text-xs text-mg-secondary mg-wrap-anywhere">
-                {user.email || 'Signed in'}
+                {user.email || 'Local guest session'}
               </p>
             </div>
           </div>
-          <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
-            <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-mg-secondary">
-              <ShieldCheck className="h-4 w-4 text-mg-accent" strokeWidth={1.75} />
-              <span>{isBn ? 'লাইসেন্স' : 'License'}</span>
-            </span>
-            <span className="min-w-0 truncate font-semibold text-mg-primary tabular-nums">
-              {licenseSummary}
-            </span>
-          </div>
-          {isOwnerAdmin && (
-            <SettingsRow
-              title={isBn ? 'লাইসেন্স কনসোল' : 'License Console'}
-              trailing={isBn ? 'পরিচালনা' : 'Manage'}
-              onClick={() => navigate({ name: 'license_admin' })}
-            />
-          )}
         </div>
       </section>
 

@@ -15,8 +15,6 @@ import { BagScreen } from './screens/BagScreen';
 import { CheckoutScreen } from './screens/CheckoutScreen';
 import { AboutScreen } from './screens/AboutScreen';
 import { BrandSettingsScreen } from './screens/BrandSettingsScreen';
-import { LicenseAdminScreen } from './screens/LicenseAdminScreen';
-import { LicenseGate } from './components/LicenseGate';
 import {
   CurrencyScreen,
   NotificationsScreen,
@@ -90,8 +88,6 @@ const RouterView: React.FC = () => {
         return <CurrencyScreen />;
       case 'work_with_me':
         return <WorkWithMeScreen />;
-      case 'license_admin':
-        return <LicenseAdminScreen />;
       case 'static_info':
         return <StaticInfoScreen kind={route.kind} />;
       default:
@@ -102,28 +98,26 @@ const RouterView: React.FC = () => {
   const routeKey = JSON.stringify(route);
 
   return (
-    <LicenseGate>
-      <AppShell>
-        <div key={routeKey} className="mg-screen-enter">
-          {renderScreen()}
-        </div>
+    <AppShell>
+      <div key={routeKey} className="mg-screen-enter">
+        {renderScreen()}
+      </div>
 
-        {toastMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            onClick={clearToast}
-            className="fixed bottom-24 left-1/2 z-50 w-max max-w-[380px] -translate-x-1/2 rounded-full px-5 py-2.5 text-center text-xs font-semibold shadow-xl cursor-pointer mg-wrap-anywhere"
-            style={{
-              backgroundColor: 'var(--mg-primary)',
-              color: 'var(--mg-on-primary)',
-            }}
-          >
-            {toastMessage}
-          </div>
-        )}
-      </AppShell>
-    </LicenseGate>
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          onClick={clearToast}
+          className="fixed bottom-24 left-1/2 z-50 w-max max-w-[380px] -translate-x-1/2 rounded-full px-5 py-2.5 text-center text-xs font-semibold shadow-xl cursor-pointer mg-wrap-anywhere"
+          style={{
+            backgroundColor: 'var(--mg-primary)',
+            color: 'var(--mg-on-primary)',
+          }}
+        >
+          {toastMessage}
+        </div>
+      )}
+    </AppShell>
   );
 };
 
