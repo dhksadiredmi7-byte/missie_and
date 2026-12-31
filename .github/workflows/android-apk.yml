@@ -34,14 +34,11 @@ jobs:
       - name: Build web app
         run: bun run build
 
-      - name: Install Capacitor Android platform
-        run: bun add @capacitor/android@^6.2.1
-
       - name: Add Android platform
-        run: bunx cap add android
+        run: bunx --package @capacitor/cli cap add android
 
       - name: Sync Capacitor
-        run: bunx cap sync android
+        run: bunx --package @capacitor/cli cap sync android
 
       - name: Restore Android signing key
         env:
