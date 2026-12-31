@@ -1,13 +1,14 @@
-import React from 'react';
-import { ArrowLeft, Heart, Plus, Share2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, Edit3, Heart, Plus, Share2, X } from 'lucide-react';
 import { getProductById } from '../data/repository';
 import { useStore } from '../context/StoreContext';
 import { EditorialArtwork } from '../components/EditorialArtwork';
-import { BrandWordmark, GlassIconButton } from '../components/CommonUI';
+import { BrandWordmark, GlassIconButton, PrimaryButton } from '../components/CommonUI';
 
 export const LookDetailScreen: React.FC<{ lookId: string }> = ({ lookId }) => {
   const {
     clothesList,
+    updateClothItem,
     savedLookIds,
     toggleSaveLook,
     formatPrice,
@@ -19,8 +20,27 @@ export const LookDetailScreen: React.FC<{ lookId: string }> = ({ lookId }) => {
 
   const look = clothesList.find((l) => l.id === lookId) ?? clothesList[0];
   if (!look) return null;
+
   const isSaved = savedLookIds.includes(look.id);
   const pieces = look.productIds.map((id) => getProductById(id)).filter((p) => p != null);
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState(look.title);
+  const [editPrice, setEditPrice] = useState(String(look.priceTaka));
+  const [editCategory, setEditCategory] = useState(look.category);
+  const [editNote, setEditNote] = useState(look.stylingNote);
+
+  const handleSaveEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const priceNum = parseInt(editPrice, 10) || look.priceTaka;
+    updateClothItem(look.id, {
+      title: editTitle,
+      priceTaka: priceNum,
+      category: editCategory,
+      stylingNote: editNote,
+    });
+    setIsEditing(false);
+  };
 
   const handleShare = async () => {
     const shareText = `Check out ${look.title} on AmishGhar!`;
@@ -56,6 +76,9 @@ export const LookDetailScreen: React.FC<{ lookId: string }> = ({ lookId }) => {
             <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={1.75} />
           </GlassIconButton>
           <div className="flex items-center gap-2">
+            <GlassIconButton onClick={() => setIsEditing(true)} ariaLabel="Edit item">
+              <Edit3 className="h-4 w-4" strokeWidth={1.75} />
+            </GlassIconButton>
             <GlassIconButton onClick={handleShare} ariaLabel="Share look">
               <Share2 className="h-4 w-4" strokeWidth={1.75} />
             </GlassIconButton>
@@ -76,6 +99,88 @@ export const LookDetailScreen: React.FC<{ lookId: string }> = ({ lookId }) => {
         </div>
       </div>
 
+      {/* Edit Modal / Drawer */}
+      {isEditing && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg radius-modal bg-mg-surface border border-mg p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-mg-primary">Edit Clothing Item</h2>
+              <button
+                type="button"
+                onClick={() => setIsEditing(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-mg-surface-alt text-mg-primary cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium text-mg-secondary">Title</span>
+                <input
+                  type="text"
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                />
+              </label>
+
+              <div className="flex gap-3">
+                <label className="min-w-0 flex-1 space-y-1.5">
+                  <span className="block text-xs font-medium text-mg-secondary">Category</span>
+                  <select
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value)}
+                    className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                  >
+                    {['Men', 'Women', 'Everyday', 'Travel', 'Evening', 'Work'].map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="min-w-0 flex-1 space-y-1.5">
+                  <span className="block text-xs font-medium text-mg-secondary">Price (৳)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={editPrice}
+                    onChange={(e) => setEditPrice(e.target.value)}
+                    className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary tabular-nums focus:border-[#E0A458] focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium text-mg-secondary">Styling Note / Description</span>
+                <textarea
+                  rows={3}
+                  value={editNote}
+                  onChange={(e) => setEditNote(e.target.value)}
+                  className="w-full rounded-xl border border-mg bg-mg-surface px-3.5 py-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                />
+              </label>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(false)}
+                  className="flex-1 h-11 rounded-full border border-mg bg-mg-surface-alt text-xs font-semibold text-mg-primary cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <PrimaryButton type="submit" className="flex-1">
+                  Save Changes
+                </PrimaryButton>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Content */}
       <div className="space-y-5 px-4 pt-5 sm:px-5">
         <div>
@@ -85,69 +190,69 @@ export const LookDetailScreen: React.FC<{ lookId: string }> = ({ lookId }) => {
           </p>
         </div>
 
-          <div className="radius-card border border-mg bg-mg-surface p-5">
-            <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-              Styling Note
-            </p>
-            <p className="mt-2 text-base italic leading-relaxed text-mg-primary">
-              “{look.stylingNote}”
-            </p>
-            <BrandWordmark text="AmishGhar" className="mt-3 block text-lg text-mg-accent" />
+        <div className="radius-card border border-mg bg-mg-surface p-5">
+          <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
+            Styling Note
+          </p>
+          <p className="mt-2 text-base italic leading-relaxed text-mg-primary">
+            “{look.stylingNote}”
+          </p>
+          <BrandWordmark text="AmishGhar" className="mt-3 block text-lg text-mg-accent" />
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-display text-2xl font-bold text-mg-primary">Shop this look</h2>
+            <span className="text-xs text-mg-secondary tabular-nums">
+              {pieces.length} {pieces.length === 1 ? 'piece' : 'pieces'}
+            </span>
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-baseline justify-between">
-              <h2 className="font-display text-2xl font-bold text-mg-primary">Shop this look</h2>
-              <span className="text-xs text-mg-secondary tabular-nums">
-                {pieces.length} {pieces.length === 1 ? 'piece' : 'pieces'}
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {pieces.map((product) => (
-                <div
-                  key={product.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => navigate({ name: 'product_detail', productId: product.id })}
-                  onKeyDown={(e) =>
-                    e.key === 'Enter' &&
-                    navigate({ name: 'product_detail', productId: product.id })
-                  }
-                  className="flex items-center gap-3.5 radius-card border border-mg bg-mg-surface p-3 transition hover:shadow-sm cursor-pointer"
-                >
-                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl">
-                    <EditorialArtwork palette={product.palette} className="h-full w-full" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-semibold tracking-wider text-mg-accent uppercase">
-                      {product.brand}
-                    </p>
-                    <p className="truncate text-sm font-semibold text-mg-primary">{product.name}</p>
-                    <p className="text-xs text-mg-secondary tabular-nums">
-                      {formatPrice(product.priceUsd)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={`Add ${product.name} to bag`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      addToCart(product.id);
-                    }}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:opacity-90 active:scale-95 cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--mg-primary)',
-                      color: 'var(--mg-on-primary)',
-                    }}
-                  >
-                    <Plus className="h-4 w-4" />
-                  </button>
+            {pieces.map((product) => (
+              <div
+                key={product.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => navigate({ name: 'product_detail', productId: product.id })}
+                onKeyDown={(e) =>
+                  e.key === 'Enter' &&
+                  navigate({ name: 'product_detail', productId: product.id })
+                }
+                className="flex items-center gap-3.5 radius-card border border-mg bg-mg-surface p-3 transition hover:shadow-sm cursor-pointer"
+              >
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+                  <EditorialArtwork palette={product.palette} className="h-full w-full" />
                 </div>
-              ))}
-            </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-semibold tracking-wider text-mg-accent uppercase">
+                    {product.brand}
+                  </p>
+                  <p className="truncate text-sm font-semibold text-mg-primary">{product.name}</p>
+                  <p className="text-xs text-mg-secondary tabular-nums">
+                    {formatPrice(product.priceUsd)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Add ${product.name} to bag`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addToCart(product.id);
+                  }}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:opacity-90 active:scale-95 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--mg-primary)',
+                    color: 'var(--mg-on-primary)',
+                  }}
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
           </div>
         </div>
+      </div>
     </div>
   );
 };

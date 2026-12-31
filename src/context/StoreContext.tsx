@@ -294,6 +294,7 @@ interface StoreContextValue extends PersistedState {
     note: string;
     imageUri?: string;
   }) => void;
+  updateClothItem: (id: string, partial: Partial<LookItem>) => void;
   addFoodItem: (item: {
     name: string;
     category: string;
@@ -302,6 +303,7 @@ interface StoreContextValue extends PersistedState {
     description: string;
     imageUri?: string;
   }) => void;
+  updateFoodItem: (id: string, partial: Partial<FoodItem>) => void;
   showToast: (msg: string) => void;
   clearToast: () => void;
   resetDemoData: () => void;
@@ -811,6 +813,54 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [state.foodList.length]
   );
 
+  const updateClothItem = useCallback(
+    (id: string, partial: Partial<LookItem>) => {
+      setState((prev) => ({
+        ...prev,
+        clothesList: prev.clothesList.map((item) => {
+          if (item.id !== id) return item;
+          const updated = { ...item, ...partial };
+          if (partial.priceTaka !== undefined) {
+            updated.priceTaka = Math.min(1000000, Math.max(0, Number(partial.priceTaka) || 0));
+          }
+          if (partial.title !== undefined) {
+            updated.title = clampString(partial.title, 100) || item.title;
+          }
+          if (partial.stylingNote !== undefined) {
+            updated.stylingNote = clampString(partial.stylingNote, 500);
+          }
+          return updated;
+        }),
+      }));
+      setToastMessage('Updated clothing item successfully');
+    },
+    []
+  );
+
+  const updateFoodItem = useCallback(
+    (id: string, partial: Partial<FoodItem>) => {
+      setState((prev) => ({
+        ...prev,
+        foodList: prev.foodList.map((item) => {
+          if (item.id !== id) return item;
+          const updated = { ...item, ...partial };
+          if (partial.priceTaka !== undefined) {
+            updated.priceTaka = Math.min(1000000, Math.max(0, Number(partial.priceTaka) || 0));
+          }
+          if (partial.name !== undefined) {
+            updated.name = clampString(partial.name, 100) || item.name;
+          }
+          if (partial.description !== undefined) {
+            updated.description = clampString(partial.description, 500);
+          }
+          return updated;
+        }),
+      }));
+      setToastMessage('Updated food item successfully');
+    },
+    []
+  );
+
   const resetDemoData = useCallback(() => {
     const fresh = getDefaultPersistedState();
     setState((prev) => ({
@@ -883,6 +933,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     markAllNotificationsRead,
     addClothItem,
     addFoodItem,
+    updateClothItem,
+    updateFoodItem,
     showToast,
     clearToast,
     resetDemoData,
