@@ -1,0 +1,121 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --mg-bg: #F4EDE4;
+  --mg-surface: #FBF7F1;
+  --mg-surface-alt: #ECE3D7;
+  --mg-border: #DFD4C6;
+  --mg-text-primary: #241A14;
+  --mg-text-secondary: #6B5B4E;
+  --mg-badge-alert: #A63A2C;
+  --mg-primary: #2A1F19;
+  --mg-on-primary: #FBF7F1;
+  --mg-secondary: #B07A45;
+  --mg-tint: #9C8A78;
+  --mg-card-radius: 16px;
+  --mg-modal-radius: 22px;
+  --mg-glow-alpha: 0.15;
+  --mg-neon-amber: #E0A458;
+  --mg-success: #2E6B47;
+  --mg-success-light: #E4F1E9;
+  --mg-heading-font: 'Playfair Display', Georgia, 'Hind Siliguri', serif;
+  --mg-body-font: 'Plus Jakarta Sans', 'Hind Siliguri', system-ui, sans-serif;
+}
+
+.dark {
+  --mg-bg: #14100D;
+  --mg-surface: #1E1814;
+  --mg-surface-alt: #28211B;
+  --mg-border: #372D25;
+  --mg-text-primary: #F5EDE4;
+  --mg-text-secondary: #B3A394;
+  --mg-badge-alert: #EF9C8E;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--mg-bg);
+    color: var(--mg-text-primary);
+    font-family: var(--mg-body-font);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--mg-heading-font);
+    text-wrap: balance;
+  }
+
+  button, a, input, textarea, select {
+    font-family: inherit;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--mg-secondary);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--mg-heading-font);
+}
+
+.font-body {
+  font-family: var(--mg-body-font);
+}
+
+.bg-mg-canvas { background-color: var(--mg-bg); }
+.bg-mg-surface { background-color: var(--mg-surface); }
+.bg-mg-surface-alt { background-color: var(--mg-surface-alt); }
+.bg-mg-primary { background-color: var(--mg-primary); }
+.bg-mg-secondary { background-color: var(--mg-secondary); }
+.border-mg { border-color: var(--mg-border); }
+.text-mg-primary { color: var(--mg-text-primary); }
+.text-mg-secondary { color: var(--mg-text-secondary); }
+.text-mg-accent { color: var(--mg-secondary); }
+.text-mg-alert { color: var(--mg-badge-alert); }
+.text-mg-on-primary { color: var(--mg-on-primary); }
+
+.radius-card { border-radius: var(--mg-card-radius); }
+.radius-modal { border-radius: var(--mg-modal-radius); }
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes kenBurns {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+  100% { transform: scale(1); }
+}
+
+.animate-ken-burns {
+  animation: kenBurns 10s ease-in-out infinite;
+}
+
+@keyframes gentlePulseGlow {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.85; }
+}
+
+.animate-amber-glow {
+  animation: gentlePulseGlow 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ken-burns,
+  .animate-amber-glow {
+    animation: none;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
