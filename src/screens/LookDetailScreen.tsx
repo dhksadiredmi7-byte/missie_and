@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, Edit3, Heart, Plus, Share2, X } from 'lucide-react';
 import { getProductById } from '../data/repository';
 import { useStore } from '../context/StoreContext';
@@ -19,20 +20,30 @@ export const LookDetailScreen: React.FC<{ lookId: string }> = ({ lookId }) => {
   } = useStore();
 
   const look = clothesList.find((l) => l.id === lookId) ?? clothesList[0];
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState(look?.title ?? '');
+  const [editPrice, setEditPrice] = useState(String(look?.priceTaka ?? 100));
+  const [editCategory, setEditCategory] = useState(look?.category ?? 'Women');
+  const [editNote, setEditNote] = useState(look?.stylingNote ?? '');
+
   if (!look) return null;
 
   const isSaved = savedLookIds.includes(look.id);
   const pieces = look.productIds.map((id) => getProductById(id)).filter((p) => p != null);
 
-  const [isEditing, setIsEditing] = useState(false);
-  const [editTitle, setEditTitle] = useState(look.title);
-  const [editPrice, setEditPrice] = useState(String(look.priceTaka));
-  const [editCategory, setEditCategory] = useState(look.category);
-  const [editNote, setEditNote] = useState(look.stylingNote);
+  const openEditModal = () => {
+    setEditTitle(look.title);
+    setEditPrice(String(look.priceTaka));
+    setEditCategory(look.category);
+    setEditNote(look.stylingNote);
+    setIsEditing(true);
+  };
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
-    const priceNum = parseInt(editPrice, 10) || look.priceTaka;
+    const parsed = parseInt(editPrice, 10);
+    const priceNum = Number.isNaN(parsed) ? look.priceTaka : Math.max(0, parsed);
     updateClothItem(look.id, {
       title: editTitle,
       priceTaka: priceNum,
@@ -76,7 +87,7 @@ export const LookDetailScreen: React.FC<{ lookId: string }> = ({ lookId }) => {
             <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={1.75} />
           </GlassIconButton>
           <div className="flex items-center gap-2">
-            <GlassIconButton onClick={() => setIsEditing(true)} ariaLabel="Edit item">
+            <GlassIconButton onClick={openEditModal} ariaLabel="Edit item">
               <Edit3 className="h-4 w-4" strokeWidth={1.75} />
             </GlassIconButton>
             <GlassIconButton onClick={handleShare} ariaLabel="Share look">
@@ -99,87 +110,96 @@ export const LookDetailScreen: React.FC<{ lookId: string }> = ({ lookId }) => {
         </div>
       </div>
 
-      {/* Edit Modal / Drawer */}
-      {isEditing && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg radius-modal bg-mg-surface border border-mg p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-mg-primary">Edit Clothing Item</h2>
-              <button
-                type="button"
-                onClick={() => setIsEditing(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-mg-surface-alt text-mg-primary cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveEdit} className="space-y-4">
-              <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-mg-secondary">Title</span>
-                <input
-                  type="text"
-                  required
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
-                />
-              </label>
-
-              <div className="flex gap-3">
-                <label className="min-w-0 flex-1 space-y-1.5">
-                  <span className="block text-xs font-medium text-mg-secondary">Category</span>
-                  <select
-                    value={editCategory}
-                    onChange={(e) => setEditCategory(e.target.value)}
-                    className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
-                  >
-                    {['Men', 'Women', 'Everyday', 'Travel', 'Evening', 'Work'].map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="min-w-0 flex-1 space-y-1.5">
-                  <span className="block text-xs font-medium text-mg-secondary">Price (৳)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={editPrice}
-                    onChange={(e) => setEditPrice(e.target.value)}
-                    className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary tabular-nums focus:border-[#E0A458] focus:outline-none"
-                  />
-                </label>
-              </div>
-
-              <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-mg-secondary">Styling Note / Description</span>
-                <textarea
-                  rows={3}
-                  value={editNote}
-                  onChange={(e) => setEditNote(e.target.value)}
-                  className="w-full rounded-xl border border-mg bg-mg-surface px-3.5 py-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
-                />
-              </label>
-
-              <div className="flex gap-3 pt-2">
+      {/* Centered Edit Modal rendered in document.body portal */}
+      {isEditing &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            onClick={() => setIsEditing(false)}
+          >
+            <div
+              className="w-full max-w-[400px] radius-modal bg-mg-surface border border-mg p-5 shadow-2xl max-h-[85dvh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-bold text-mg-primary">Edit Clothing Item</h2>
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="flex-1 h-11 rounded-full border border-mg bg-mg-surface-alt text-xs font-semibold text-mg-primary cursor-pointer"
+                  aria-label="Close edit modal"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-mg-surface-alt text-mg-primary cursor-pointer"
                 >
-                  Cancel
+                  <X className="h-4 w-4" />
                 </button>
-                <PrimaryButton type="submit" className="flex-1">
-                  Save Changes
-                </PrimaryButton>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+              <form onSubmit={handleSaveEdit} className="space-y-4">
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-medium text-mg-secondary">Title</span>
+                  <input
+                    type="text"
+                    required
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                  />
+                </label>
+
+                <div className="flex gap-3">
+                  <label className="min-w-0 flex-1 space-y-1.5">
+                    <span className="block text-xs font-medium text-mg-secondary">Category</span>
+                    <select
+                      value={editCategory}
+                      onChange={(e) => setEditCategory(e.target.value)}
+                      className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                    >
+                      {['Men', 'Women', 'Everyday', 'Travel', 'Evening', 'Work'].map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="min-w-0 flex-1 space-y-1.5">
+                    <span className="block text-xs font-medium text-mg-secondary">Price (৳)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      required
+                      value={editPrice}
+                      onChange={(e) => setEditPrice(e.target.value)}
+                      className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary tabular-nums focus:border-[#E0A458] focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-medium text-mg-secondary">Styling Note / Description</span>
+                  <textarea
+                    rows={3}
+                    value={editNote}
+                    onChange={(e) => setEditNote(e.target.value)}
+                    className="w-full rounded-xl border border-mg bg-mg-canvas px-3.5 py-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                  />
+                </label>
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing(false)}
+                    className="flex-1 h-11 rounded-full border border-mg bg-mg-surface-alt text-xs font-semibold text-mg-primary cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <PrimaryButton type="submit" className="flex-1">
+                    Save Changes
+                  </PrimaryButton>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Content */}
       <div className="space-y-5 px-4 pt-5 sm:px-5">

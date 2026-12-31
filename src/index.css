@@ -50,7 +50,7 @@
   }
 
   h1, h2, h3, .font-display {
-    font-family: 'Outfit', 'Noto Sans Bengali', sans-serif;
+    font-family: var(--mg-heading-font);
     text-wrap: balance;
   }
 
@@ -123,11 +123,140 @@
 }
 
 .mg-screen-enter {
-  animation: mgEnter 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mgEnter 400ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Distinct page transitions by screen type (backwards keeps fixed modals centered) */
+@keyframes mgBloomIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+    filter: blur(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes mgLiftHome {
+  0% {
+    opacity: 0;
+    transform: translateY(36px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mgSlideFromRight {
+  0% {
+    opacity: 0;
+    transform: translateX(64px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mgSlideFromLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-64px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes mgSheetRise {
+  0% {
+    opacity: 0;
+    transform: translateY(72px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mgAboutFlip {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-12deg) translateY(16px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes mgDetailZoom {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mgCheckoutPush {
+  0% {
+    opacity: 0;
+    transform: translateY(56px) scale(0.96);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.mg-tr-bloom {
+  animation: mgBloomIn 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.mg-tr-lift {
+  animation: mgLiftHome 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.mg-tr-slide-left {
+  animation: mgSlideFromRight 400ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.mg-tr-slide-right {
+  animation: mgSlideFromLeft 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.mg-tr-sheet-up {
+  animation: mgSheetRise 440ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.mg-tr-flip-in {
+  animation: mgAboutFlip 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.mg-tr-detail-zoom {
+  animation: mgDetailZoom 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.mg-tr-checkout-push {
+  animation: mgCheckoutPush 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.mg-tr-settings-slide {
+  animation: mgSlideFromRight 340ms cubic-bezier(0.25, 1, 0.5, 1) backwards;
 }
 
 .mg-stagger-in {
-  animation: mgFadeUpBlur 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mgFadeUpBlur 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: calc(var(--mg-stagger, 0) * 70ms);
 }
 
@@ -361,7 +490,7 @@
 }
 
 .mg-about-eyebrow-anim {
-  animation: mgEnter 420ms ease-out both;
+  animation: mgEnter 420ms ease-out backwards;
 }
 
 /* Heavy animated neon pulse & glow effect for the official company logo */
@@ -411,6 +540,15 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-ken-burns,
   .mg-screen-enter,
+  .mg-tr-bloom,
+  .mg-tr-lift,
+  .mg-tr-slide-left,
+  .mg-tr-slide-right,
+  .mg-tr-sheet-up,
+  .mg-tr-flip-in,
+  .mg-tr-detail-zoom,
+  .mg-tr-checkout-push,
+  .mg-tr-settings-slide,
   .mg-stagger-in,
   .mg-shimmer,
   .mg-ripple-dot,

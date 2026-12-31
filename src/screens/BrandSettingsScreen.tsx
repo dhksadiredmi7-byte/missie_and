@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Copy, RotateCcw, Share2 } from 'lucide-react';
 import {
   BRAND_PRESETS,
@@ -217,35 +218,37 @@ export const BrandSettingsScreen: React.FC = () => {
       </div>
 
       {/* Export Dialog */}
-      {showExport && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          onClick={() => setShowExport(false)}
-        >
+      {showExport &&
+        createPortal(
           <div
-            className="w-full max-w-md radius-modal border border-mg bg-mg-surface p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={() => setShowExport(false)}
           >
-            <h2 className="font-display text-2xl font-bold text-mg-primary">Export brand.ts</h2>
-            <pre className="mt-4 overflow-x-auto rounded-xl border border-mg bg-mg-canvas p-4 text-xs text-mg-primary">
-              {exportSnippet}
-            </pre>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowExport(false)}
-                className="rounded-full px-4 py-2 text-sm font-medium text-mg-secondary cursor-pointer"
-              >
-                Close
-              </button>
-              <PrimaryButton onClick={copySnippet}>
-                <Copy className="h-4 w-4" />
-                Copy
-              </PrimaryButton>
+            <div
+              className="w-full max-w-md radius-modal border border-mg bg-mg-surface p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="font-display text-2xl font-bold text-mg-primary">Export brand.ts</h2>
+              <pre className="mt-4 overflow-x-auto rounded-xl border border-mg bg-mg-canvas p-4 text-xs text-mg-primary">
+                {exportSnippet}
+              </pre>
+              <div className="mt-4 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowExport(false)}
+                  className="rounded-full px-4 py-2 text-sm font-medium text-mg-secondary cursor-pointer"
+                >
+                  Close
+                </button>
+                <PrimaryButton onClick={copySnippet}>
+                  <Copy className="h-4 w-4" />
+                  Copy
+                </PrimaryButton>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

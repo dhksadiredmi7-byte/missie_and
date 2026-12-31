@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Edit3, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { EditorialArtwork } from '../components/EditorialArtwork';
@@ -40,7 +41,8 @@ export const FoodScreen: React.FC = () => {
   const handleSaveFood = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingFood) return;
-    const priceNum = parseInt(editPrice, 10) || editingFood.priceTaka;
+    const parsed = parseInt(editPrice, 10);
+    const priceNum = Number.isNaN(parsed) ? editingFood.priceTaka : Math.max(0, parsed);
     updateFoodItem(editingFood.id, {
       name: editName,
       category: editCategory,
@@ -72,97 +74,106 @@ export const FoodScreen: React.FC = () => {
 
       <FilterButtonRow items={CATEGORIES} selected={foodFilter} onSelect={setFoodFilter} />
 
-      {/* Edit Modal */}
-      {editingFood && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg radius-modal bg-mg-surface border border-mg p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-mg-primary">Edit Amish Food Item</h2>
-              <button
-                type="button"
-                onClick={() => setEditingFood(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-mg-surface-alt text-mg-primary cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveFood} className="space-y-4">
-              <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-mg-secondary">Dish Name</span>
-                <input
-                  type="text"
-                  required
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
-                />
-              </label>
-
-              <div className="flex gap-3">
-                <label className="min-w-0 flex-1 space-y-1.5">
-                  <span className="block text-xs font-medium text-mg-secondary">Category</span>
-                  <select
-                    value={editCategory}
-                    onChange={(e) => setEditCategory(e.target.value)}
-                    className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
-                  >
-                    {['Traditional', 'Snacks', 'Sweets', 'Drinks'].map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="min-w-0 flex-1 space-y-1.5">
-                  <span className="block text-xs font-medium text-mg-secondary">Price (৳)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={editPrice}
-                    onChange={(e) => setEditPrice(e.target.value)}
-                    className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary tabular-nums focus:border-[#E0A458] focus:outline-none"
-                  />
-                </label>
-              </div>
-
-              <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-mg-secondary">Prep Info</span>
-                <input
-                  type="text"
-                  value={editPrep}
-                  onChange={(e) => setEditPrep(e.target.value)}
-                  className="h-[44px] w-full rounded-xl border border-mg bg-mg-surface px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
-                />
-              </label>
-
-              <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-mg-secondary">Description</span>
-                <textarea
-                  rows={3}
-                  value={editDesc}
-                  onChange={(e) => setEditDesc(e.target.value)}
-                  className="w-full rounded-xl border border-mg bg-mg-surface px-3.5 py-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
-                />
-              </label>
-
-              <div className="flex gap-3 pt-2">
+      {/* Centered Edit Modal rendered in document.body portal */}
+      {editingFood &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            onClick={() => setEditingFood(null)}
+          >
+            <div
+              className="w-full max-w-[400px] radius-modal bg-mg-surface border border-mg p-5 shadow-2xl max-h-[85dvh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-bold text-mg-primary">Edit Amish Food Item</h2>
                 <button
                   type="button"
                   onClick={() => setEditingFood(null)}
-                  className="flex-1 h-11 rounded-full border border-mg bg-mg-surface-alt text-xs font-semibold text-mg-primary cursor-pointer"
+                  aria-label="Close edit modal"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-mg-surface-alt text-mg-primary cursor-pointer"
                 >
-                  Cancel
+                  <X className="h-4 w-4" />
                 </button>
-                <PrimaryButton type="submit" className="flex-1">
-                  Save Changes
-                </PrimaryButton>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+              <form onSubmit={handleSaveFood} className="space-y-4">
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-medium text-mg-secondary">Dish Name</span>
+                  <input
+                    type="text"
+                    required
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                  />
+                </label>
+
+                <div className="flex gap-3">
+                  <label className="min-w-0 flex-1 space-y-1.5">
+                    <span className="block text-xs font-medium text-mg-secondary">Category</span>
+                    <select
+                      value={editCategory}
+                      onChange={(e) => setEditCategory(e.target.value)}
+                      className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                    >
+                      {['Traditional', 'Snacks', 'Sweets', 'Drinks'].map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="min-w-0 flex-1 space-y-1.5">
+                    <span className="block text-xs font-medium text-mg-secondary">Price (৳)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      required
+                      value={editPrice}
+                      onChange={(e) => setEditPrice(e.target.value)}
+                      className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary tabular-nums focus:border-[#E0A458] focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-medium text-mg-secondary">Prep Info</span>
+                  <input
+                    type="text"
+                    value={editPrep}
+                    onChange={(e) => setEditPrep(e.target.value)}
+                    className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                  />
+                </label>
+
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-medium text-mg-secondary">Description</span>
+                  <textarea
+                    rows={3}
+                    value={editDesc}
+                    onChange={(e) => setEditDesc(e.target.value)}
+                    className="w-full rounded-xl border border-mg bg-mg-canvas px-3.5 py-3 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                  />
+                </label>
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingFood(null)}
+                    className="flex-1 h-11 rounded-full border border-mg bg-mg-surface-alt text-xs font-semibold text-mg-primary cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <PrimaryButton type="submit" className="flex-1">
+                    Save Changes
+                  </PrimaryButton>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {filtered.length === 0 ? (
         <div className="radius-card border border-mg bg-mg-surface p-8 text-center">

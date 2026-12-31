@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DELIVERY_METHODS, OrderRecord, PAYMENT_METHODS } from '../types/models';
 import { useStore } from '../context/StoreContext';
 import { AnimatedCheckmark, PrimaryButton, SimpleHeader, SlideToPayBar } from '../components/CommonUI';
@@ -227,43 +228,45 @@ export const CheckoutScreen: React.FC = () => {
       </div>
 
       {/* Address Modal */}
-      {showAddressModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          onClick={() => setShowAddressModal(false)}
-        >
+      {showAddressModal &&
+        createPortal(
           <div
-            className="w-full max-w-md radius-modal border border-mg bg-mg-surface p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={() => setShowAddressModal(false)}
           >
-            <h2 className="font-display text-2xl font-bold text-mg-primary">Delivery address</h2>
-            <textarea
-              rows={3}
-              value={draftAddress}
-              onChange={(e) => setDraftAddress(e.target.value)}
-              placeholder="Street, city, ZIP"
-              className="mt-4 w-full rounded-xl border border-mg bg-mg-canvas p-3 text-sm text-mg-primary focus:outline-none"
-            />
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowAddressModal(false)}
-                className="rounded-full px-4 py-2 text-sm font-medium text-mg-secondary hover:text-mg-primary cursor-pointer"
-              >
-                Cancel
-              </button>
-              <PrimaryButton
-                onClick={() => {
-                  updateAddress(draftAddress);
-                  setShowAddressModal(false);
-                }}
-              >
-                Save
-              </PrimaryButton>
+            <div
+              className="w-full max-w-md radius-modal border border-mg bg-mg-surface p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="font-display text-2xl font-bold text-mg-primary">Delivery address</h2>
+              <textarea
+                rows={3}
+                value={draftAddress}
+                onChange={(e) => setDraftAddress(e.target.value)}
+                placeholder="Street, city, ZIP"
+                className="mt-4 w-full rounded-xl border border-mg bg-mg-canvas p-3 text-sm text-mg-primary focus:outline-none"
+              />
+              <div className="mt-4 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddressModal(false)}
+                  className="rounded-full px-4 py-2 text-sm font-medium text-mg-secondary hover:text-mg-primary cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <PrimaryButton
+                  onClick={() => {
+                    updateAddress(draftAddress);
+                    setShowAddressModal(false);
+                  }}
+                >
+                  Save
+                </PrimaryButton>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

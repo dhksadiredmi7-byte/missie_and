@@ -3,7 +3,7 @@ import { useStore } from '../context/StoreContext';
 import { EditorialArtwork } from '../components/EditorialArtwork';
 import { FilterButtonRow, SaveHeartButton, ScreenHeader } from '../components/CommonUI';
 
-const FILTERS = ['All', 'Men', 'Women', 'Everyday', 'Work'];
+const FILTERS = ['All', 'Men', 'Women', 'Everyday', 'Travel', 'Evening', 'Work'];
 
 export const LooksScreen: React.FC = () => {
   const {

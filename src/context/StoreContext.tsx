@@ -21,6 +21,7 @@ import {
   DeliveryMethodId,
   EditorialPalette,
   FoodItem,
+  HEADING_FONTS,
   HeadingFontOption,
   LookItem,
   OrderRecord,
@@ -37,6 +38,8 @@ import {
   INITIAL_LOOKS,
   INITIAL_NOTIFICATIONS,
   INITIAL_ORDERS,
+  INITIAL_PRODUCTS,
+  TRAVEL_POSTS,
 } from '../data/repository';
 import { BUSINESS_INFO } from '../data/businessInfo';
 
@@ -376,7 +379,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     root.style.setProperty('--mg-card-radius', `${Math.min(24, Math.max(8, cfg.roundnessPt * 0.8))}px`);
     root.style.setProperty('--mg-modal-radius', `${Math.min(28, Math.max(14, cfg.roundnessPt * 1.1))}px`);
     root.style.setProperty('--mg-glow-alpha', `${Math.min(0.4, Math.max(0, cfg.glowPercent / 100))}`);
-    root.style.setProperty('--mg-heading-font', "'Outfit', 'Noto Sans Bengali', sans-serif");
+    const headingCss =
+      HEADING_FONTS.find((f) => f.id === cfg.headingFont)?.cssFamily ??
+      "'Outfit', 'Noto Sans Bengali', sans-serif";
+    root.style.setProperty('--mg-heading-font', headingCss);
   }, [isDark, state.brandConfig]);
 
   // Auto-dismiss toast
@@ -448,8 +454,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [state.currency]
   );
 
-  const savedTotalCount =
-    state.savedLookIds.length + state.savedPostIds.length + state.savedProductIds.length;
+  const savedTotalCount = useMemo(() => {
+    const looksCount = state.clothesList.filter((l) => state.savedLookIds.includes(l.id)).length;
+    const foodsCount = state.foodList.filter((f) => state.savedFoodIds.includes(f.id)).length;
+    const postsCount = TRAVEL_POSTS.filter((p) => state.savedPostIds.includes(p.id)).length;
+    const productsCount = INITIAL_PRODUCTS.filter((p) =>
+      state.savedProductIds.includes(p.id)
+    ).length;
+    return looksCount + foodsCount + postsCount + productsCount;
+  }, [
+    state.clothesList,
+    state.foodList,
+    state.savedLookIds,
+    state.savedFoodIds,
+    state.savedPostIds,
+    state.savedProductIds,
+  ]);
   const unreadNotificationsCount = state.notifications.filter((n) => n.isUnread).length;
 
   const completeOnboarding = useCallback(() => {

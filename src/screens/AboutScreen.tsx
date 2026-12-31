@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ChevronRight,
   Clock,
@@ -423,83 +424,85 @@ export const AboutScreen: React.FC = () => {
       </p>
 
       {/* Edit Visit & Contact Dialog Modal */}
-      {showEditModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
-          onClick={() => setShowEditModal(false)}
-        >
-          <form
-            onSubmit={handleSaveContact}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[380px] rounded-[20px] border border-mg bg-mg-surface p-5 shadow-2xl space-y-4"
+      {showEditModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+            onClick={() => setShowEditModal(false)}
           >
-            <h2 className="text-lg font-bold text-mg-primary">
-              {isBn ? 'যোগাযোগের তথ্য সম্পাদনা' : 'Edit Visit & Contact'}
-            </h2>
+            <form
+              onSubmit={handleSaveContact}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[380px] max-h-[85dvh] overflow-y-auto rounded-[20px] border border-mg bg-mg-surface p-5 shadow-2xl space-y-4"
+            >
+              <h2 className="text-lg font-bold text-mg-primary">
+                {isBn ? 'যোগাযোগের তথ্য সম্পাদনা' : 'Edit Visit & Contact'}
+              </h2>
 
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-mg-secondary">
-                {isBn ? 'খোলার সময়' : 'Hours'}
-              </span>
-              <input
-                type="text"
-                value={draftHours}
-                onChange={(e) => setDraftHours(e.target.value)}
-                className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
-              />
-            </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-mg-secondary">
+                  {isBn ? 'খোলার সময়' : 'Hours'}
+                </span>
+                <input
+                  type="text"
+                  value={draftHours}
+                  onChange={(e) => setDraftHours(e.target.value)}
+                  className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                />
+              </label>
 
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-mg-secondary">
-                {isBn ? 'ঠিকানা' : 'Address'}
-              </span>
-              <textarea
-                rows={2}
-                value={draftLocation}
-                onChange={(e) => setDraftLocation(e.target.value)}
-                className="w-full rounded-xl border border-mg bg-mg-canvas px-3.5 py-2.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
-              />
-            </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-mg-secondary">
+                  {isBn ? 'ঠিকানা' : 'Address'}
+                </span>
+                <textarea
+                  rows={2}
+                  value={draftLocation}
+                  onChange={(e) => setDraftLocation(e.target.value)}
+                  className="w-full rounded-xl border border-mg bg-mg-canvas px-3.5 py-2.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                />
+              </label>
 
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-mg-secondary">
-                {isBn ? 'ফোন' : 'Phone'}
-              </span>
-              <input
-                type="text"
-                value={draftPhone}
-                onChange={(e) => setDraftPhone(e.target.value)}
-                className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
-              />
-            </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-mg-secondary">
+                  {isBn ? 'ফোন' : 'Phone'}
+                </span>
+                <input
+                  type="text"
+                  value={draftPhone}
+                  onChange={(e) => setDraftPhone(e.target.value)}
+                  className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                />
+              </label>
 
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-mg-secondary">
-                {isBn ? 'ইমেইল' : 'Email'}
-              </span>
-              <input
-                type="email"
-                value={draftEmail}
-                onChange={(e) => setDraftEmail(e.target.value)}
-                className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
-              />
-            </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-mg-secondary">
+                  {isBn ? 'ইমেইল' : 'Email'}
+                </span>
+                <input
+                  type="email"
+                  value={draftEmail}
+                  onChange={(e) => setDraftEmail(e.target.value)}
+                  className="h-[44px] w-full rounded-xl border border-mg bg-mg-canvas px-3.5 text-sm text-mg-primary focus:border-[#E0A458] focus:outline-none"
+                />
+              </label>
 
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setShowEditModal(false)}
-                className="mg-press h-[44px] rounded-full px-4 text-xs font-semibold text-mg-secondary hover:text-mg-primary cursor-pointer"
-              >
-                {isBn ? 'বাতিল' : 'Cancel'}
-              </button>
-              <PrimaryButton type="submit" className="h-[44px] px-5 text-xs">
-                {isBn ? 'সংরক্ষণ' : 'Save'}
-              </PrimaryButton>
-            </div>
-          </form>
-        </div>
-      )}
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowEditModal(false)}
+                  className="mg-press h-[44px] rounded-full px-4 text-xs font-semibold text-mg-secondary hover:text-mg-primary cursor-pointer"
+                >
+                  {isBn ? 'বাতিল' : 'Cancel'}
+                </button>
+                <PrimaryButton type="submit" className="h-[44px] px-5 text-xs">
+                  {isBn ? 'সংরক্ষণ' : 'Save'}
+                </PrimaryButton>
+              </div>
+            </form>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

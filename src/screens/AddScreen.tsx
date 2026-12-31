@@ -54,7 +54,8 @@ export const AddScreen: React.FC = () => {
   const handleAddCloth = (e: React.FormEvent) => {
     e.preventDefault();
     if (!clothName.trim()) return;
-    const price = parseInt(clothPrice, 10) || 100;
+    const parsed = parseInt(clothPrice, 10);
+    const price = Number.isNaN(parsed) ? 100 : Math.max(0, parsed);
     addClothItem({
       title: clothName,
       category: clothCategory,
@@ -73,7 +74,8 @@ export const AddScreen: React.FC = () => {
   const handleAddFood = (e: React.FormEvent) => {
     e.preventDefault();
     if (!foodName.trim()) return;
-    const price = parseInt(foodPrice, 10) || 100;
+    const parsed = parseInt(foodPrice, 10);
+    const price = Number.isNaN(parsed) ? 100 : Math.max(0, parsed);
     addFoodItem({
       name: foodName,
       category: foodCategory,

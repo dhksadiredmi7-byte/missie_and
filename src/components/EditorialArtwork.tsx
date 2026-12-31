@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { EditorialPalette } from '../types/models';
 
 interface EditorialArtworkProps {
@@ -19,6 +19,10 @@ export const EditorialArtwork: React.FC<EditorialArtworkProps> = ({
   kenBurns = false,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [imageUri]);
 
   const showImage = Boolean(imageUri && !imgFailed);
 

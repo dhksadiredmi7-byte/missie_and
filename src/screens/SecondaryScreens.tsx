@@ -10,19 +10,23 @@ import { AnimatedCheckmark, PrimaryButton, SaveHeartButton, SimpleHeader } from 
 export const SavedScreen: React.FC = () => {
   const {
     clothesList,
+    foodList,
     savedLookIds,
     savedPostIds,
     savedProductIds,
+    savedFoodIds,
     savedTotalCount,
     formatPrice,
     toggleSaveLook,
     toggleSavePost,
     toggleSaveProduct,
+    toggleSaveFood,
     goBack,
     navigate,
   } = useStore();
 
   const looks = clothesList.filter((l) => savedLookIds.includes(l.id));
+  const foods = foodList.filter((f) => savedFoodIds.includes(f.id));
   const posts = TRAVEL_POSTS.filter((p) => savedPostIds.includes(p.id));
   const products = INITIAL_PRODUCTS.filter((p) => savedProductIds.includes(p.id));
 
@@ -35,7 +39,7 @@ export const SavedScreen: React.FC = () => {
           <div className="radius-card border border-mg bg-mg-surface p-10 text-center">
             <p className="font-display text-xl font-bold text-mg-primary">Nothing saved yet</p>
             <p className="mt-1 text-sm text-mg-secondary">
-              Tap the heart on any look, product, or travel note to keep it here.
+              Tap the heart on any look, dish, product, or travel note to keep it here.
             </p>
           </div>
         )}
@@ -98,10 +102,44 @@ export const SavedScreen: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-mg-primary">{l.title}</p>
                   <p className="text-xs text-mg-secondary">
-                    {l.category} · {l.season}
+                    ৳{l.priceTaka} · {l.category} · {l.season}
                   </p>
                 </div>
                 <SaveHeartButton isSaved onToggle={() => toggleSaveLook(l.id)} />
+              </div>
+            ))}
+          </section>
+        )}
+
+        {foods.length > 0 && (
+          <section className="space-y-2.5">
+            <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
+              Amish Food
+            </p>
+            {foods.map((food) => (
+              <div
+                key={food.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => navigate({ name: 'food' })}
+                onKeyDown={(e) => e.key === 'Enter' && navigate({ name: 'food' })}
+                className="flex items-center gap-3 radius-card border border-mg bg-mg-surface p-3 cursor-pointer"
+              >
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl">
+                  <EditorialArtwork
+                    palette={food.palette}
+                    imageUri={food.imageUri}
+                    alt={food.name}
+                    className="h-full w-full"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-mg-primary">{food.name}</p>
+                  <p className="text-xs text-mg-secondary tabular-nums">
+                    ৳{food.priceTaka} · {food.category}
+                  </p>
+                </div>
+                <SaveHeartButton isSaved onToggle={() => toggleSaveFood(food.id)} />
               </div>
             ))}
           </section>

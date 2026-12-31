@@ -96,11 +96,48 @@ const RouterView: React.FC = () => {
     }
   };
 
+  const getTransitionClass = () => {
+    switch (route.name) {
+      case 'onboarding':
+      case 'sign_in':
+        return 'mg-tr-bloom';
+      case 'home':
+        return 'mg-tr-lift';
+      case 'looks':
+        return 'mg-tr-slide-left';
+      case 'food':
+        return 'mg-tr-slide-right';
+      case 'add':
+        return 'mg-tr-sheet-up';
+      case 'about':
+        return 'mg-tr-flip-in';
+      case 'look_detail':
+      case 'product_detail':
+      case 'post_detail':
+      case 'vlog_player':
+        return 'mg-tr-detail-zoom';
+      case 'bag':
+      case 'checkout':
+        return 'mg-tr-checkout-push';
+      case 'brand':
+      case 'saved':
+      case 'orders':
+      case 'notifications':
+      case 'notification_settings':
+      case 'currency':
+      case 'work_with_me':
+      case 'static_info':
+        return 'mg-tr-settings-slide';
+      default:
+        return 'mg-screen-enter';
+    }
+  };
+
   const routeKey = JSON.stringify(route);
 
   return (
     <AppShell>
-      <div key={routeKey} className="mg-screen-enter">
+      <div key={routeKey} className={getTransitionClass()}>
         {renderScreen()}
       </div>
 
