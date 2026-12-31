@@ -10,6 +10,8 @@ import React, {
 import {
   onAuthStateChanged,
   signInWithPopup,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut as firebaseSignOut,
   type User as FirebaseUser,
 } from 'firebase/auth';
@@ -249,6 +251,8 @@ interface StoreContextValue extends PersistedState {
   goBack: () => void;
   completeOnboarding: () => void;
   signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
   clearAuthError: () => void;
   signOut: () => Promise<void>;
   setLanguage: (lang: AppLanguage) => void;
@@ -993,6 +997,50 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setHistory([{ name: firebaseUser ? 'home' : 'sign_in' }]);
   }, [firebaseUser]);
 
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+      saveLocalOnboarding();
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? '';
+      const messages: Record<string, string> = {
+        'auth/invalid-email': 'Please enter a valid email address.',
+        'auth/user-not-found': 'No account was found for this email address.',
+        'auth/wrong-password': 'Incorrect password. Please try again.',
+        'auth/invalid-credential': 'Email or password is incorrect.',
+        'auth/too-many-requests': 'Too many attempts. Please wait and try again.',
+        'auth/operation-not-allowed': 'Email/password sign-in is disabled. Enable it in Firebase Console → Authentication → Sign-in method.',
+        'auth/network-request-failed': 'Network error. Check your internet connection and try again.',
+      };
+      setAuthError(messages[code] || (err instanceof Error ? err.message : 'Unable to sign in.'));
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? '';
+      const messages: Record<string, string> = {
+        'auth/invalid-email': 'Please enter a valid email address.',
+        'auth/user-not-found': 'No account was found for this email address.',
+        'auth/operation-not-allowed': 'Email/password sign-in must be enabled in Firebase Console first.',
+        'auth/unauthorized-continue-uri': 'The password reset domain is not authorized in Firebase Authentication settings.',
+        'auth/network-request-failed': 'Network error. Check your internet connection and try again.',
+      };
+      setAuthError(messages[code] || (err instanceof Error ? err.message : 'Unable to send reset email.'));
+      throw err;
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
   const signInWithGoogle = useCallback(async () => {
     setAuthLoading(true);
     setAuthError(null);
@@ -1006,7 +1054,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       } else if (code === 'auth/popup-blocked') {
         setAuthError('Popup blocked by browser. Please allow popups for this site.');
       } else if (code === 'auth/unauthorized-domain') {
-        setAuthError('This domain is not authorized in Firebase Console → Authentication → Settings.');
+        setAuthError('This domain is not authorized in Firebase Console → Authentication → Settings → Authorized domains.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError('Google sign-in is disabled. Enable the Google provider in Firebase Console → Authentication → Sign-in method.');
+      } else if (code === 'auth/invalid-action-code') {
+        setAuthError('Firebase rejected this sign-in action. Check the Firebase project and OAuth provider configuration.');
+      } else if (code === 'auth/invalid-api-key' || code === 'auth/app-not-authorized') {
+        setAuthError('This app is not authorized for the configured Firebase project. Check the Firebase app configuration.');
       } else {
         setAuthError(err instanceof Error ? err.message : 'Unable to sign in with Google.');
       }
@@ -1625,6 +1679,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     goBack,
     completeOnboarding,
     signInWithGoogle,
+    signInWithEmail,
+    sendPasswordReset,
     clearAuthError,
     signOut,
     setLanguage,
