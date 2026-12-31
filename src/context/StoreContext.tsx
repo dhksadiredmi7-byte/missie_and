@@ -256,7 +256,7 @@ interface StoreContextValue extends PersistedState {
   navigate: (next: AppRoute, options?: { replace?: boolean }) => void;
   goBack: () => void;
   completeOnboarding: () => void;
-  signInWithEmail: (email: string, password: string) => void;
+  signInWithEmail: (email: string, password: string, name?: string) => void;
   continueAsGuest: () => void;
   clearAuthError: () => void;
   signOut: () => void;
@@ -455,9 +455,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setHistory([{ name: state.isSignedIn ? 'home' : 'sign_in' }]);
   }, [state.isSignedIn]);
 
-  const signInWithEmail = useCallback((email: string, _password: string) => {
+  const signInWithEmail = useCallback((email: string, _password: string, name?: string) => {
     const cleanEmail = clampString(email, 120);
-    const rawName = cleanEmail.split('@')[0]?.replace(/[._-]+/g, ' ') || 'Member';
+    const customName = name ? clampString(name, 80) : '';
+    const rawName = customName || cleanEmail.split('@')[0]?.replace(/[._-]+/g, ' ') || 'Member';
     const displayName = rawName
       .split(/\s+/)
       .filter(Boolean)
@@ -477,7 +478,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       },
     }));
     setHistory([{ name: 'home' }]);
-    setToastMessage(`Signed in as ${displayName}`);
+    setToastMessage(`Welcome, ${displayName}`);
   }, []);
 
   const continueAsGuest = useCallback(() => {
