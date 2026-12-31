@@ -67,29 +67,46 @@ export const BrandWordmark: React.FC<{
 export const LanguageTogglePill: React.FC<{
   isBn: boolean;
   onToggle: () => void;
-}> = ({ isBn, onToggle }) => (
-  <button
-    type="button"
-    onClick={onToggle}
-    aria-label="Toggle language"
-    className="mg-press inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border border-mg bg-mg-surface p-1 text-[11px] font-semibold cursor-pointer"
-  >
-    <span
-      className={`inline-flex h-full items-center rounded-full px-2.5 leading-none transition-colors ${
-        !isBn ? 'bg-mg-primary text-mg-on-primary' : 'text-mg-secondary'
-      }`}
+}> = ({ isBn, onToggle }) => {
+  const { spawnRipple, rippleLayer } = useTouchRipple();
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isBn}
+      onPointerDown={spawnRipple}
+      onClick={onToggle}
+      aria-label={isBn ? 'Switch language to English' : 'ভাষা বাংলায় পরিবর্তন করুন'}
+      className="relative overflow-hidden mg-press inline-grid h-[44px] shrink-0 grid-cols-2 items-center whitespace-nowrap rounded-full border border-[#E0A458]/40 bg-mg-surface-alt p-[3px] shadow-inner transition-colors duration-200 hover:border-[#E0A458]/75 cursor-pointer select-none"
     >
-      EN
-    </span>
-    <span
-      className={`inline-flex h-full items-center rounded-full px-2.5 leading-none transition-colors ${
-        isBn ? 'bg-mg-primary text-mg-on-primary' : 'text-mg-secondary'
-      }`}
-    >
-      বাংলা
-    </span>
-  </button>
-);
+      {rippleLayer}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={{
+          backgroundColor: 'var(--mg-primary)',
+          boxShadow:
+            '0 2px 8px -2px rgba(20, 14, 10, 0.35), 0 0 12px -3px rgba(224, 164, 88, 0.45)',
+          transform: isBn ? 'translateX(100%)' : 'translateX(0%)',
+        }}
+      />
+      <span
+        className={`relative z-10 inline-flex h-full items-center justify-center px-2.5 text-[11px] font-bold tracking-wide leading-none transition-colors duration-200 ${
+          !isBn ? 'text-mg-on-primary' : 'text-mg-secondary'
+        }`}
+      >
+        EN
+      </span>
+      <span
+        className={`relative z-10 inline-flex h-full items-center justify-center px-2.5 text-[11px] font-bold leading-none transition-colors duration-200 ${
+          isBn ? 'text-mg-on-primary' : 'text-mg-secondary'
+        }`}
+      >
+        বাংলা
+      </span>
+    </button>
+  );
+};
 
 export const ScreenHeader: React.FC<{
   eyebrow: string;
