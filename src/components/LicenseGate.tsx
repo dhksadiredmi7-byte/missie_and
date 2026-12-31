@@ -48,6 +48,12 @@ export const LicenseGate: React.FC<LicenseGateProps> = ({ children }) => {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-mg-canvas px-6 text-mg-primary">
         <div className="w-full max-w-[360px] text-center space-y-3">
+          <img
+            src="/company-logo-round.png"
+            alt="AmishGhar logo"
+            referrerPolicy="no-referrer"
+            className="mg-logo-anim mx-auto h-16 w-16 rounded-full border border-[#E0A458]/50 bg-white object-contain p-0.5"
+          />
           <p className="text-2xl font-bold tracking-tight">AmishGhar</p>
           <p className="text-xs font-medium text-mg-secondary">
             {isBn ? 'লাইসেন্স যাচাই করা হচ্ছে…' : 'Verifying license with server…'}

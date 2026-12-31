@@ -26,7 +26,7 @@ export const FoodScreen: React.FC = () => {
   return (
     <div className="space-y-5">
       <ScreenHeader
-        eyebrow={isBn ? 'আমিশঘর কিচেন' : 'AmishGhar Kitchen'}
+        eyebrow={isBn ? 'আমিশ ঘর কিচেন' : 'AmishGhar Kitchen'}
         title={isBn ? 'আমিশ ফুড' : 'Amish Food'}
         subtitle={
           isBn

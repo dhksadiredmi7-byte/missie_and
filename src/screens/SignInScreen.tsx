@@ -72,7 +72,17 @@ export const SignInScreen: React.FC = () => {
             <p className="text-[11px] font-semibold tracking-wider text-[#E0A458] uppercase">
               {currentSlide.label}
             </p>
-            <p className="mt-1 text-xl font-bold tracking-tight whitespace-nowrap">Amish Ghar</p>
+            <div className="mt-1.5 flex items-center gap-2">
+              <div className="mg-logo-anim h-8 w-8 shrink-0 overflow-hidden rounded-full border border-[#E0A458]/55 bg-white p-0.5">
+                <img
+                  src="/company-logo-round.png"
+                  alt="AmishGhar logo"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full rounded-full object-contain"
+                />
+              </div>
+              <p className="text-lg font-bold tracking-tight whitespace-nowrap">Amish Ghar</p>
+            </div>
           </div>
           <div>
             <h1 className="text-[22px] font-bold leading-tight text-[#F7F0E8]">

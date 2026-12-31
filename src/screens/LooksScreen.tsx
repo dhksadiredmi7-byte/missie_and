@@ -26,7 +26,7 @@ export const LooksScreen: React.FC = () => {
   return (
     <div className="space-y-5">
       <ScreenHeader
-        eyebrow={isBn ? 'আমিশঘর পোশাক' : 'AmishGhar Clothes'}
+        eyebrow={isBn ? 'আমিশ ঘর পোশাক' : 'AmishGhar Clothes'}
         title={isBn ? 'লুকস' : 'Looks'}
         subtitle={
           isBn

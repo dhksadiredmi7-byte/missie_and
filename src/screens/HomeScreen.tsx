@@ -47,7 +47,7 @@ export const HomeScreen: React.FC = () => {
       {/* Header Row with overflow-safe text + shrink-0 EN | বাংলা pill */}
       <ScreenHeader
         eyebrow={isBn ? 'পোশাক · ছেলে · মেয়ে · আমিশ ফুড' : 'Clothes · Men · Women · Amish Food'}
-        title={isBn ? 'আমিশঘর' : 'AmishGhar'}
+        title={isBn ? 'আমিশ ঘর' : 'AmishGhar'}
         subtitle={
           isBn
             ? 'পোশাক ও ঘরোয়া আমিশ ফুডের বিশ্বস্ত দোকান'
@@ -169,7 +169,7 @@ export const HomeScreen: React.FC = () => {
         <QuickLinkCard
           icon={<Store className="h-[18px] w-[18px]" strokeWidth={1.75} />}
           title={isBn ? 'দোকান পরিচিতি' : 'About Shop'}
-          subtitle={isBn ? 'আমিশঘর তথ্য' : 'AmishGhar info'}
+          subtitle={isBn ? 'আমিশ ঘর তথ্য' : 'AmishGhar info'}
           onClick={() => navigate({ name: 'about' })}
         />
       </div>
@@ -263,7 +263,7 @@ export const HomeScreen: React.FC = () => {
             {isBn ? 'আপডেট' : 'Shop Updates'}
           </p>
           <h2 className="mt-1 text-lg font-bold text-mg-primary">
-            {isBn ? 'আমিশঘর আপডেটে যুক্ত হোন' : 'Join AmishGhar updates'}
+            {isBn ? 'আমিশ ঘর আপডেটে যুক্ত হোন' : 'Join AmishGhar updates'}
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-mg-secondary">
             {isBn
@@ -288,6 +288,14 @@ export const HomeScreen: React.FC = () => {
       {/* Footer */}
       <footer className="flex flex-col items-center gap-2.5 pt-4 pb-2 text-center">
         <hr className="mg-neon-divider w-full mb-2" />
+        <div className="mg-logo-anim h-11 w-11 overflow-hidden rounded-full border border-[#E0A458]/45 bg-white p-0.5">
+          <img
+            src="/company-logo-round.png"
+            alt="AmishGhar logo"
+            referrerPolicy="no-referrer"
+            className="h-full w-full rounded-full object-contain"
+          />
+        </div>
         <BrandWordmark text={BUSINESS_INFO.fullTitle} className="text-base text-mg-primary" />
         <p className="max-w-[360px] text-[11px] leading-relaxed text-mg-secondary mg-wrap-anywhere">
           {BUSINESS_INFO.addressLine}

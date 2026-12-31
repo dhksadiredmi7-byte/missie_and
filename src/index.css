@@ -364,6 +364,28 @@
   animation: mgEnter 420ms ease-out both;
 }
 
+/* Subtle breathing & soft glow for the round official company logo */
+@keyframes mgLogoPulseFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    box-shadow:
+      0 6px 18px -10px rgba(224, 164, 88, 0.42),
+      0 0 0 1px rgba(224, 164, 88, 0.35);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow:
+      0 10px 24px -8px rgba(224, 164, 88, 0.65),
+      0 0 16px -4px rgba(255, 202, 122, 0.48),
+      0 0 0 1px rgba(255, 202, 122, 0.55);
+  }
+}
+
+.mg-logo-anim {
+  animation: mgLogoPulseFloat 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-ken-burns,
   .mg-screen-enter,
@@ -377,7 +399,8 @@
   .mg-drop-banner,
   .mg-drop-sheen,
   .mg-drop-price,
-  .mg-neon-glow-subtle {
+  .mg-neon-glow-subtle,
+  .mg-logo-anim {
     animation: none;
   }
   .mg-drop-sheen {

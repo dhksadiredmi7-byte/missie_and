@@ -93,7 +93,7 @@ export const AddScreen: React.FC = () => {
     <div className="space-y-5">
       <ScreenHeader
         eyebrow={isBn ? 'ডেটা এন্ট্রি' : 'Data Entry'}
-        title={isBn ? 'আমিশঘরে যোগ করুন' : 'Add to AmishGhar'}
+        title={isBn ? 'আমিশ ঘরে যোগ করুন' : 'Add to AmishGhar'}
         subtitle={
           isBn ? 'নতুন পোশাক বা আমিশ ফুড যোগ করুন' : 'Add new clothes or Amish Food items with images'
         }

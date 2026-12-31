@@ -9,7 +9,6 @@ import {
   Phone,
   Shirt,
   ShieldCheck,
-  Store,
   UtensilsCrossed,
 } from 'lucide-react';
 import { AppearanceMode } from '../types/models';
@@ -141,7 +140,7 @@ export const AboutScreen: React.FC = () => {
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="mg-about-eyebrow-anim text-[11px] font-semibold tracking-wider text-mg-accent uppercase mg-wrap-anywhere">
-            {isBn ? 'আমিশঘর' : 'AmishGhar'}
+            {isBn ? 'আমিশ ঘর' : 'AmishGhar'}
           </p>
           <h1 className="mg-about-title-anim mt-1 text-[26px] font-bold leading-tight mg-wrap-anywhere">
             {isBn ? 'পরিচিতি' : 'About'}
@@ -161,8 +160,13 @@ export const AboutScreen: React.FC = () => {
         }}
       >
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#E0A458]/55 bg-[#E0A458]/15 text-[#F7F0E8]">
-            <Store className="h-5 w-5" strokeWidth={1.75} />
+          <div className="mg-logo-anim h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[#E0A458]/55 bg-white p-0.5">
+            <img
+              src="/company-logo-round.png"
+              alt="AmishGhar logo"
+              referrerPolicy="no-referrer"
+              className="h-full w-full rounded-full object-contain"
+            />
           </div>
           <div className="min-w-0 flex-1">
             <BrandWordmark

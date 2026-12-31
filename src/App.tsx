@@ -33,7 +33,13 @@ const RouterView: React.FC = () => {
   if (!authReady) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-mg-canvas text-mg-primary">
-        <div className="text-center space-y-2">
+        <div className="text-center space-y-2.5">
+          <img
+            src="/company-logo-round.png"
+            alt="AmishGhar logo"
+            referrerPolicy="no-referrer"
+            className="mg-logo-anim mx-auto h-16 w-16 rounded-full border border-[#E0A458]/50 bg-white object-contain p-0.5"
+          />
           <p className="font-display text-2xl font-bold">AmishGhar</p>
           <p className="text-xs text-mg-secondary">Loading your account…</p>
           <div className="mx-auto mt-2 h-1.5 w-32 rounded-full mg-shimmer" aria-hidden="true" />

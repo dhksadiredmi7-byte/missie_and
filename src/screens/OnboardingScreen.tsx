@@ -25,7 +25,17 @@ export const OnboardingScreen: React.FC = () => {
       <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col justify-between px-6 py-8 lg:px-10">
         {/* Top bar */}
         <div className="flex items-center justify-between">
-          <BrandWordmark text="AmishGhar" className="text-3xl text-[#FBF7F1]" />
+          <div className="flex items-center gap-2.5">
+            <div className="mg-logo-anim h-10 w-10 shrink-0 overflow-hidden rounded-full border border-[#E0A458]/55 bg-white p-0.5">
+              <img
+                src="/company-logo-round.png"
+                alt="AmishGhar logo"
+                referrerPolicy="no-referrer"
+                className="h-full w-full rounded-full object-contain"
+              />
+            </div>
+            <BrandWordmark text="AmishGhar" className="text-3xl text-[#FBF7F1]" />
+          </div>
           {!isLast && (
             <button
               type="button"
