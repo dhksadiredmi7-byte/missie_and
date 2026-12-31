@@ -1,6 +1,7 @@
 import React from 'react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { AppShell } from './components/AppShell';
+import { UpdatePrompt } from './components/UpdatePrompt';
 import { OnboardingScreen } from './screens/OnboardingScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -125,6 +126,7 @@ export function App() {
   return (
     <StoreProvider>
       <RouterView />
+      <UpdatePrompt />
     </StoreProvider>
   );
 }
