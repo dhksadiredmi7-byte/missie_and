@@ -32,10 +32,43 @@ jobs:
         run: bun install
 
       - name: Build web app
+        env:
+          VITE_BUILD_NUMBER: ${{ github.run_number }}
+          VITE_BUILD_SHA: ${{ github.sha }}
         run: bun run build
 
       - name: Add Android platform
         run: bunx cap add android
+
+      - name: Set increasing Android version code
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          gradle = Path("android/app/build.gradle")
+          content = gradle.read_text()
+          build_number = int(os.environ["BUILD_NUMBER"])
+          content, code_count = re.subn(
+              r'(?m)^(\\s*)versionCode\\s+\\d+',
+              lambda match: f"{match.group(1)}versionCode {build_number}",
+              content,
+              count=1,
+          )
+          content, name_count = re.subn(
+              r'''(?m)^(\\s*)versionName\\s+["'][^"']+["']''',
+              lambda match: f'{match.group(1)}versionName "1.0.{build_number}"',
+              content,
+              count=1,
+          )
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not safely set Android versionCode/versionName")
+          gradle.write_text(content)
+          print(f"Android version set to 1.0.{build_number} (code {build_number})")
+          PY
 
       - name: Apply AmishGhar Android launcher icons
         run: cp -R android-icons/. android/app/src/main/res/
@@ -83,7 +116,10 @@ jobs:
           tag_name: latest
           name: AmishGhar Latest APK
           target_commitish: main
-          body: Automatically updated after every successful push to main.
+          body: |
+            Automatically updated after every successful push to main.
+            Build: ${{ github.run_number }}
+            Commit: ${{ github.sha }}
           files: android/app/build/outputs/apk/release/AmishGhar.apk
           overwrite_files: true
           make_latest: true
