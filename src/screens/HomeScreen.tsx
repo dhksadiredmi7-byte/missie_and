@@ -11,6 +11,7 @@ import { useStore } from '../context/StoreContext';
 import { BUSINESS_INFO } from '../data/businessInfo';
 import { EditorialArtwork } from '../components/EditorialArtwork';
 import { LooksRail } from '../components/LooksRail';
+import { LiveFlashDropSection } from '../components/LiveFlashDropSection';
 import {
   BrandWordmark,
   GlassIconButton,
@@ -92,6 +93,9 @@ export const HomeScreen: React.FC = () => {
 
       {/* Interactive Parting Looks Rail (inspired by Hollin) */}
       <LooksRail />
+
+      {/* Live Daily Flash Drops and Timed Limited Discounts */}
+      <LiveFlashDropSection />
 
       {/* 2x2 Quick Action Grid (strict repeat(2, minmax(0, 1fr)), gap 12px) */}
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
