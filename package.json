@@ -12,6 +12,7 @@
   "dependencies": {
     "@capacitor/android": "^6.2.1",
     "@capacitor/core": "^6.2.1",
+    "@capacitor/local-notifications": "^6.0.2",
     "framer-motion": "^15.1.0",
     "lucide-react": "^0.469.0",
     "react": "^19.0.0",
