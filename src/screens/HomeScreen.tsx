@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   ArrowRight,
   Bell,
@@ -7,10 +7,10 @@ import {
   Store,
   UtensilsCrossed,
 } from 'lucide-react';
-import { HOME_HERO_SLIDES } from '../data/repository';
 import { useStore } from '../context/StoreContext';
 import { BUSINESS_INFO } from '../data/businessInfo';
 import { EditorialArtwork } from '../components/EditorialArtwork';
+import { LooksRail } from '../components/LooksRail';
 import {
   BrandWordmark,
   GlassIconButton,
@@ -30,20 +30,11 @@ export const HomeScreen: React.FC = () => {
     toggleNewsletter,
     navigate,
   } = useStore();
-  const [activeSlide, setActiveSlide] = useState(0);
 
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % HOME_HERO_SLIDES.length);
-    }, 3800);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const currentHero = HOME_HERO_SLIDES[activeSlide];
   const isBn = language === 'BN';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-12 sm:pb-16">
       {/* Header Row with overflow-safe text + shrink-0 EN | বাংলা pill */}
       <ScreenHeader
         eyebrow={isBn ? 'পোশাক · ছেলে · মেয়ে · আমিশ ফুড' : 'Clothes · Men · Women · Amish Food'}
@@ -99,52 +90,8 @@ export const HomeScreen: React.FC = () => {
         </div>
       </button>
 
-      {/* Auto-cycling Hero Card */}
-      <div
-        onClick={() => navigate({ name: currentHero.target })}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => e.key === 'Enter' && navigate({ name: currentHero.target })}
-        className="mg-press relative h-[210px] w-full overflow-hidden rounded-[20px] border border-mg cursor-pointer"
-      >
-        <EditorialArtwork
-          palette={currentHero.palette}
-          imageUri={currentHero.imageUri}
-          alt={currentHero.title}
-          darkBottomScrim
-          kenBurns
-          className="h-full w-full"
-        />
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold tracking-wider text-[#FFCA7A] uppercase">
-              {currentHero.badge}
-            </p>
-            <h2 className="mt-0.5 truncate text-lg font-bold text-[#F7F0E8]">
-              {currentHero.title}
-            </h2>
-            <p className="mt-0.5 truncate text-xs text-[#F7F0E8]/85">{currentHero.subtitle}</p>
-          </div>
-          <div
-            className="flex shrink-0 items-center gap-1.5 pb-0.5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {HOME_HERO_SLIDES.map((s, idx) => (
-              <button
-                key={s.badge}
-                type="button"
-                onClick={() => setActiveSlide(idx)}
-                aria-label={`Show ${s.title}`}
-                className="h-1.5 rounded-full transition-all cursor-pointer"
-                style={{
-                  width: idx === activeSlide ? '18px' : '6px',
-                  backgroundColor: idx === activeSlide ? '#E0A458' : 'rgba(247,240,232,0.45)',
-                }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
+      {/* Interactive Parting Looks Rail (inspired by Hollin) */}
+      <LooksRail />
 
       {/* 2x2 Quick Action Grid (strict repeat(2, minmax(0, 1fr)), gap 12px) */}
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">

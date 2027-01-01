@@ -1293,4 +1293,39 @@
   }
 }
 
+/* =====================================================================
+   Hollin-inspired Parting Clothing Rail Animations
+   ===================================================================== */
+@keyframes mgTagSway {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  28% {
+    transform: rotate(10deg);
+  }
+  68% {
+    transform: rotate(-8deg);
+  }
+}
+
+.mg-tag-sway {
+  transform-origin: top center;
+  animation: mgTagSway 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes mgHangerBob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.mg-hanger-bob {
+  animation: mgHangerBob 3.4s ease-in-out infinite;
+}
+
+
 

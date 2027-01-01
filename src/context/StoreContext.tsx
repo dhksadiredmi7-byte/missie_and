@@ -228,7 +228,13 @@ function loadPersistedState(): PersistedState {
         : defaults.notifications,
       clothesList:
         Array.isArray(parsed.clothesList) && parsed.clothesList.length > 0
-          ? parsed.clothesList
+          ? parsed.clothesList.map((item) => {
+              const def = INITIAL_LOOKS.find((l) => l.id === item.id);
+              if (def && !item.imageUri && def.imageUri) {
+                return { ...item, imageUri: def.imageUri };
+              }
+              return item;
+            })
           : defaults.clothesList,
       foodList:
         Array.isArray(parsed.foodList) && parsed.foodList.length > 0

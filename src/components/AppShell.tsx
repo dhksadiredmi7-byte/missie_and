@@ -52,7 +52,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <main
           className={
             showChrome
-              ? 'w-full flex-1 px-4 pt-5 pb-[96px] sm:px-5'
+              ? 'w-full flex-1 px-4 pt-5 pb-[116px] sm:px-5 sm:pb-[124px]'
               : 'w-full flex-1'
           }
         >

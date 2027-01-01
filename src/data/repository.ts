@@ -276,6 +276,7 @@ export const INITIAL_LOOKS: LookItem[] = [
     palette: { startHex: '#4C3A2E', midHex: '#8C705B', endHex: '#E2D3C2', accentHex: '#2A1F19', motif: 'knit' },
     heightRatio: 1.05,
     priceTaka: 100,
+    imageUri: APP_IMAGES.womensFashion,
   },
   {
     id: 'camel-suit',
@@ -303,6 +304,7 @@ export const INITIAL_LOOKS: LookItem[] = [
     palette: { startHex: '#5D4C3E', midHex: '#9C8976', endHex: '#E6D9C9', accentHex: '#261D17', motif: 'trench' },
     heightRatio: 1.3,
     priceTaka: 100,
+    imageUri: APP_IMAGES.clothesEditorial,
   },
   {
     id: 'golden-hour-slip',
@@ -330,6 +332,7 @@ export const INITIAL_LOOKS: LookItem[] = [
     palette: { startHex: '#6B7255', midHex: '#B0B191', endHex: '#ECE5D5', accentHex: '#2D331E', motif: 'market' },
     heightRatio: 1.24,
     priceTaka: 100,
+    imageUri: APP_IMAGES.menswearTailor,
   },
 ];
 

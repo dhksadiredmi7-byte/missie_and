@@ -24,7 +24,7 @@ export const LooksScreen: React.FC = () => {
       : clothesList.filter((item) => item.category.toLowerCase() === lookFilter.toLowerCase());
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-12 sm:pb-16">
       <ScreenHeader
         eyebrow={isBn ? 'আমিশ ঘর পোশাক' : 'AmishGhar Clothes'}
         title={isBn ? 'লুকস' : 'Looks'}
