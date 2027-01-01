@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 type AvailableUpdate = {
   build: number;
@@ -9,6 +11,44 @@ type AvailableUpdate = {
 const RELEASE_URL =
   'https://api.github.com/repos/dhksadiredmi7-byte/missie_and/releases/tags/latest';
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const LAST_NOTIFIED_KEY = 'amishghar_last_update_notification_v1';
+
+async function notifyAndroid(update: AvailableUpdate) {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
+
+  try {
+    let permission = await LocalNotifications.checkPermissions();
+    if (permission.display !== 'granted') {
+      permission = await LocalNotifications.requestPermissions();
+    }
+    if (permission.display !== 'granted') return;
+
+    await LocalNotifications.createChannel({
+      id: 'amishghar_updates',
+      name: 'AmishGhar app updates',
+      description: 'Notifications when a new AmishGhar version is available',
+      importance: 4,
+      visibility: 1,
+    });
+
+    const lastNotified = Number(localStorage.getItem(LAST_NOTIFIED_KEY) || 0);
+    if (update.build <= lastNotified) return;
+
+    await LocalNotifications.schedule({
+      notifications: [{
+        id: update.build,
+        title: 'AmishGhar update available',
+        body: `${update.version} is ready. Open AmishGhar to download the update.`,
+        channelId: 'amishghar_updates',
+        schedule: { at: new Date(Date.now() + 1000), allowWhileIdle: true },
+        extra: { downloadUrl: update.downloadUrl, build: update.build },
+      }],
+    });
+    localStorage.setItem(LAST_NOTIFIED_KEY, String(update.build));
+  } catch {
+    // The in-app update prompt remains available if OS notifications are unavailable.
+  }
+}
 
 export const UpdatePrompt: React.FC = () => {
   const [update, setUpdate] = useState<AvailableUpdate | null>(null);
@@ -37,11 +77,13 @@ export const UpdatePrompt: React.FC = () => {
           return;
         }
 
-        setUpdate({
+        const available: AvailableUpdate = {
           build: latestBuild,
           version: String(release.name || `Build ${latestBuild}`),
           downloadUrl: apk.browser_download_url,
-        });
+        };
+        setUpdate(available);
+        await notifyAndroid(available);
       } catch {
         // Update checks are optional; keep the app usable when offline.
       }
