@@ -21,7 +21,7 @@ const TINT_SWATCHES = ['#9C8A78', '#7D9099', '#A68678', '#8C9282', '#A68D93'];
 export const BrandSettingsScreen: React.FC = () => {
   const {
     brandConfig,
-    formatPrice,
+    formatTaka,
     applyBrandPreset,
     updateBrandColors,
     updateBrandGlow,
@@ -86,7 +86,7 @@ export const BrandSettingsScreen: React.FC = () => {
             <div>
               <RatingDisplay rating={4.9} />
               <p className="mt-0.5 text-base font-bold text-mg-primary tabular-nums">
-                {formatPrice(59)}
+                {formatTaka(100)}
               </p>
             </div>
             <PrimaryButton onClick={() => showToast('Preview CTA clicked')}>

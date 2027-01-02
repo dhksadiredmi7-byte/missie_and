@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Clock, Mail, MapPin, Phone } from 'lucide-react';
-import { CURRENCY_OPTIONS } from '../types/models';
-import { INITIAL_PRODUCTS, TRAVEL_POSTS } from '../data/repository';
+import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/businessInfo';
 import { useStore } from '../context/StoreContext';
 import { EditorialArtwork } from '../components/EditorialArtwork';
@@ -12,14 +10,9 @@ export const SavedScreen: React.FC = () => {
     clothesList,
     foodList,
     savedLookIds,
-    savedPostIds,
-    savedProductIds,
     savedFoodIds,
     savedTotalCount,
-    formatPrice,
     toggleSaveLook,
-    toggleSavePost,
-    toggleSaveProduct,
     toggleSaveFood,
     goBack,
     navigate,
@@ -27,8 +20,6 @@ export const SavedScreen: React.FC = () => {
 
   const looks = clothesList.filter((l) => savedLookIds.includes(l.id));
   const foods = foodList.filter((f) => savedFoodIds.includes(f.id));
-  const posts = TRAVEL_POSTS.filter((p) => savedPostIds.includes(p.id));
-  const products = INITIAL_PRODUCTS.filter((p) => savedProductIds.includes(p.id));
 
   return (
     <div className="min-h-screen bg-mg-canvas pb-12">
@@ -39,40 +30,9 @@ export const SavedScreen: React.FC = () => {
           <div className="radius-card border border-mg bg-mg-surface p-10 text-center">
             <p className="font-display text-xl font-bold text-mg-primary">Nothing saved yet</p>
             <p className="mt-1 text-sm text-mg-secondary">
-              Tap the heart on any look, dish, product, or travel note to keep it here.
+              Tap the heart on any AmishGhar outfit or food dish to keep it here.
             </p>
           </div>
-        )}
-
-        {products.length > 0 && (
-          <section className="space-y-2.5">
-            <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-              Products
-            </p>
-            {products.map((p) => (
-              <div
-                key={p.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => navigate({ name: 'product_detail', productId: p.id })}
-                onKeyDown={(e) =>
-                  e.key === 'Enter' && navigate({ name: 'product_detail', productId: p.id })
-                }
-                className="flex items-center gap-3 radius-card border border-mg bg-mg-surface p-3 cursor-pointer"
-              >
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl">
-                  <EditorialArtwork palette={p.palette} className="h-full w-full" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-mg-primary">{p.name}</p>
-                  <p className="text-xs text-mg-secondary tabular-nums">
-                    {formatPrice(p.priceUsd)}
-                  </p>
-                </div>
-                <SaveHeartButton isSaved onToggle={() => toggleSaveProduct(p.id)} />
-              </div>
-            ))}
-          </section>
         )}
 
         {looks.length > 0 && (
@@ -101,7 +61,7 @@ export const SavedScreen: React.FC = () => {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-mg-primary">{l.title}</p>
-                  <p className="text-xs text-mg-secondary">
+                  <p className="text-xs text-mg-secondary tabular-nums">
                     ৳{l.priceTaka} · {l.category} · {l.season}
                   </p>
                 </div>
@@ -121,8 +81,10 @@ export const SavedScreen: React.FC = () => {
                 key={food.id}
                 role="button"
                 tabIndex={0}
-                onClick={() => navigate({ name: 'food' })}
-                onKeyDown={(e) => e.key === 'Enter' && navigate({ name: 'food' })}
+                onClick={() => navigate({ name: 'food_detail', foodId: food.id })}
+                onKeyDown={(e) =>
+                  e.key === 'Enter' && navigate({ name: 'food_detail', foodId: food.id })
+                }
                 className="flex items-center gap-3 radius-card border border-mg bg-mg-surface p-3 cursor-pointer"
               >
                 <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl">
@@ -144,42 +106,13 @@ export const SavedScreen: React.FC = () => {
             ))}
           </section>
         )}
-
-        {posts.length > 0 && (
-          <section className="space-y-2.5">
-            <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
-              Journal
-            </p>
-            {posts.map((post) => (
-              <div
-                key={post.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => navigate({ name: 'post_detail', postId: post.id })}
-                onKeyDown={(e) =>
-                  e.key === 'Enter' && navigate({ name: 'post_detail', postId: post.id })
-                }
-                className="flex items-center gap-3 radius-card border border-mg bg-mg-surface p-3 cursor-pointer"
-              >
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl">
-                  <EditorialArtwork palette={post.palette} className="h-full w-full" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-mg-primary">{post.title}</p>
-                  <p className="text-xs text-mg-secondary">{post.location}</p>
-                </div>
-                <SaveHeartButton isSaved onToggle={() => toggleSavePost(post.id)} />
-              </div>
-            ))}
-          </section>
-        )}
       </div>
     </div>
   );
 };
 
 export const OrdersScreen: React.FC = () => {
-  const { orders, formatPrice, goBack } = useStore();
+  const { orders, formatTaka, goBack } = useStore();
   return (
     <div className="min-h-screen bg-mg-canvas pb-12">
       <div className="mx-auto max-w-2xl px-4 sm:px-6 space-y-4">
@@ -188,7 +121,7 @@ export const OrdersScreen: React.FC = () => {
           <div className="radius-card border border-mg bg-mg-surface p-10 text-center">
             <p className="font-display text-xl font-bold text-mg-primary">No orders yet</p>
             <p className="mt-1 text-sm text-mg-secondary">
-              Your placed demo orders will appear here and sync with your account.
+              Your placed orders will appear here.
             </p>
           </div>
         )}
@@ -208,7 +141,7 @@ export const OrdersScreen: React.FC = () => {
             <div className="flex justify-between text-xs">
               <span className="text-mg-secondary tabular-nums">{order.itemCount} items</span>
               <span className="font-semibold text-mg-primary tabular-nums">
-                {formatPrice(order.totalUsd)}
+                {formatTaka(order.totalTaka)}
               </span>
             </div>
           </div>
@@ -223,10 +156,14 @@ export const NotificationsScreen: React.FC = () => {
     useStore();
 
   const openHint = (hint: string) => {
-    if (hint.startsWith('vlog:')) {
-      navigate({ name: 'vlog_player', vlogId: hint.slice(5) });
-    } else if (hint.startsWith('product:')) {
-      navigate({ name: 'product_detail', productId: hint.slice(8) });
+    if (hint.startsWith('look_detail:')) {
+      navigate({ name: 'look_detail', lookId: hint.slice(12) });
+    } else if (hint.startsWith('food_detail:')) {
+      navigate({ name: 'food_detail', foodId: hint.slice(12) });
+    } else if (hint === 'looks') {
+      navigate({ name: 'looks' });
+    } else if (hint === 'food') {
+      navigate({ name: 'food' });
     } else if (hint === 'orders') {
       navigate({ name: 'orders' });
     }
@@ -289,17 +226,17 @@ export const NotificationsScreen: React.FC = () => {
 };
 
 export const NotificationSettingsScreen: React.FC = () => {
-  const { pushVlogs, pushRestocks, pushOrders, setPushSetting, goBack } = useStore();
+  const { pushDrops, pushRestocks, pushOrders, setPushSetting, goBack } = useStore();
   return (
     <div className="min-h-screen bg-mg-canvas pb-12">
       <div className="mx-auto max-w-2xl px-4 sm:px-6 space-y-4">
         <SimpleHeader title="Notification settings" onBack={goBack} />
         <div className="divide-y divide-[var(--mg-border)] radius-card border border-mg bg-mg-surface">
           <ToggleRow
-            title="New vlogs & posts"
-            subtitle="Get notified when a new film drops"
-            checked={pushVlogs}
-            onChange={(val) => setPushSetting({ pushVlogs: val })}
+            title="Daily drops & menu updates"
+            subtitle="Get notified when new ৳100 clothes or fresh dishes drop"
+            checked={pushDrops}
+            onChange={(val) => setPushSetting({ pushDrops: val })}
           />
           <ToggleRow
             title="Restocks & launches"
@@ -309,7 +246,7 @@ export const NotificationSettingsScreen: React.FC = () => {
           />
           <ToggleRow
             title="Order updates"
-            subtitle="Shipping and delivery confirmations"
+            subtitle="Dhaka delivery and pickup confirmations"
             checked={pushOrders}
             onChange={(val) => setPushSetting({ pushOrders: val })}
           />
@@ -348,38 +285,6 @@ const ToggleRow: React.FC<{
   </div>
 );
 
-export const CurrencyScreen: React.FC = () => {
-  const { currency, setCurrency, goBack } = useStore();
-  return (
-    <div className="min-h-screen bg-mg-canvas pb-12">
-      <div className="mx-auto max-w-2xl px-4 sm:px-6 space-y-4">
-        <SimpleHeader title="Currency & region" onBack={goBack} />
-        <div className="divide-y divide-[var(--mg-border)] radius-card border border-mg bg-mg-surface">
-          {CURRENCY_OPTIONS.map((cur) => {
-            const selected = currency === cur.code;
-            return (
-              <button
-                key={cur.code}
-                type="button"
-                onClick={() => setCurrency(cur.code)}
-                className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-mg-surface-alt/60 cursor-pointer"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-mg-primary">
-                    {cur.code} ({cur.symbol})
-                  </p>
-                  <p className="text-xs text-mg-secondary">{cur.label}</p>
-                </div>
-                {selected && <Check className="h-4 w-4 text-mg-accent" />}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-};
-
 export const WorkWithMeScreen: React.FC = () => {
   const { goBack } = useStore();
   const [name, setName] = useState('');
@@ -412,7 +317,7 @@ export const WorkWithMeScreen: React.FC = () => {
             className="space-y-4"
           >
             <p className="text-sm text-mg-secondary">
-              Brand partnerships, editorial shoots, and slow-travel collaborations.
+              Tailoring collaborations, bulk family food catering & shop inquiries in Dhaka.
             </p>
             <input
               type="text"
@@ -434,7 +339,7 @@ export const WorkWithMeScreen: React.FC = () => {
               rows={4}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Tell us about your project"
+              placeholder="Tell us about your order or collaboration"
               className="w-full rounded-xl border border-mg bg-mg-surface px-4 py-3 text-sm text-mg-primary focus:outline-none"
             />
             <PrimaryButton
@@ -484,7 +389,7 @@ export const StaticInfoScreen: React.FC<{ kind: 'privacy' | 'terms' | 'contact' 
     kind === 'terms'
       ? {
           title: 'Terms of Use',
-          body: `This web edition showcases the ${BUSINESS_INFO.fullTitle} fashion, lifestyle, and Amish Food experience. All orders, newsletter subscriptions, and payments run locally in demo mode with no real charges.`,
+          body: `This web edition showcases the ${BUSINESS_INFO.fullTitle} clothing and Amish Food experience. All orders, newsletter subscriptions, and checkouts run locally in demo mode with no real charges.`,
         }
       : kind === 'contact'
       ? {
@@ -493,7 +398,7 @@ export const StaticInfoScreen: React.FC<{ kind: 'privacy' | 'terms' | 'contact' 
         }
       : {
           title: 'Privacy Policy',
-          body: 'Your account sign-in is handled with Firebase Authentication (Google Sign-In). Your preferences, saved items, orders, and added catalog items are stored privately under your user ID in Cloud Firestore and are only accessible to you.',
+          body: 'Your account sign-in credentials are protected with salted cryptographic hashing and stored locally in your browser on this device. Your saved looks, food favorites, bag, orders, and custom added items remain private to your browser session.',
         };
 
   return (

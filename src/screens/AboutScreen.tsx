@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import {
   ChevronRight,
   Clock,
-  Layers,
   Mail,
   MapPin,
   Pencil,
@@ -68,7 +67,6 @@ export const AboutScreen: React.FC = () => {
     appearanceMode,
     setAppearance,
     brandConfig,
-    currency,
     navigate,
     resetDemoData,
     showToast,
@@ -110,7 +108,7 @@ export const AboutScreen: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-14 sm:pb-16">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="mg-about-eyebrow-anim text-[11px] font-semibold tracking-wider text-mg-accent uppercase mg-wrap-anywhere">
@@ -182,7 +180,7 @@ export const AboutScreen: React.FC = () => {
         />
       </div>
 
-      {/* Visit & Contact with Edit Button + Empty ShopSoftware Row */}
+      {/* Visit & Contact with Edit Button */}
       <section className="space-y-2.5 mg-stagger-in" style={{ ['--mg-stagger' as string]: 1 }}>
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-semibold tracking-wider text-mg-accent uppercase">
@@ -242,11 +240,6 @@ export const AboutScreen: React.FC = () => {
             icon={<Mail className="h-4 w-4" strokeWidth={1.75} />}
             title={isBn ? 'ইমেইল' : 'Email'}
             subtitle={contactInfo.email}
-          />
-          <InfoRow
-            icon={<Layers className="h-4 w-4" strokeWidth={1.75} />}
-            title="ShopSoftware"
-            subtitle=""
           />
         </div>
       </section>
@@ -386,11 +379,6 @@ export const AboutScreen: React.FC = () => {
           <SettingsRow
             title={isBn ? 'নোটিফিকেশন সেটিংস' : 'Notification settings'}
             onClick={() => navigate({ name: 'notification_settings' })}
-          />
-          <SettingsRow
-            title={isBn ? 'মুদ্রা ও অঞ্চল' : 'Currency & region'}
-            trailing={currency}
-            onClick={() => navigate({ name: 'currency' })}
           />
           <SettingsRow
             title={isBn ? 'আমাদের সাথে কাজ করুন' : 'Work with us'}

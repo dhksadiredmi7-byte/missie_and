@@ -13,9 +13,8 @@ import {
   AppRoute,
   BrandConfig,
   BrandPreset,
+  CartItemType,
   CartLine,
-  CURRENCY_OPTIONS,
-  CurrencyCode,
   DEFAULT_BRAND_CONFIG,
   DELIVERY_METHODS,
   DeliveryMethodId,
@@ -31,15 +30,10 @@ import {
 import {
   DEFAULT_SAVED_FOOD_IDS,
   DEFAULT_SAVED_LOOK_IDS,
-  DEFAULT_SAVED_POST_IDS,
-  DEFAULT_SAVED_PRODUCT_IDS,
-  getProductById,
   INITIAL_FOODS,
   INITIAL_LOOKS,
   INITIAL_NOTIFICATIONS,
   INITIAL_ORDERS,
-  INITIAL_PRODUCTS,
-  TRAVEL_POSTS,
 } from '../data/repository';
 import { BUSINESS_INFO } from '../data/businessInfo';
 import {
@@ -54,6 +48,17 @@ const LEGACY_ONBOARDING_KEY = 'amishghar_local_prefs_v1';
 const VALID_CLOTH_CATEGORIES = new Set(['Men', 'Women', 'Everyday', 'Travel', 'Evening', 'Work']);
 const VALID_FOOD_CATEGORIES = new Set(['Traditional', 'Snacks', 'Sweets', 'Drinks']);
 
+const LEGACY_TEMPLATE_LOOK_IDS = new Set([
+  'seaside-linen',
+  'cafe-knit',
+  'camel-suit',
+  'city-trench',
+  'golden-hour-slip',
+  'market-day',
+]);
+
+const LEGACY_TEMPLATE_NOTIF_IDS = new Set(['n1', 'n2', 'n3']);
+
 interface PersistedState {
   onboardingCompleted: boolean;
   isSignedIn: boolean;
@@ -61,15 +66,12 @@ interface PersistedState {
   language: AppLanguage;
   appearanceMode: AppearanceMode;
   brandConfig: BrandConfig;
-  currency: CurrencyCode;
   newsletterSubscribed: boolean;
   biometricEnabled: boolean;
-  pushVlogs: boolean;
+  pushDrops: boolean;
   pushRestocks: boolean;
   pushOrders: boolean;
   savedLookIds: string[];
-  savedPostIds: string[];
-  savedProductIds: string[];
   savedFoodIds: string[];
   cart: CartLine[];
   orders: OrderRecord[];
@@ -95,15 +97,12 @@ function getDefaultPersistedState(): PersistedState {
     language: 'EN',
     appearanceMode: 'LIGHT',
     brandConfig: DEFAULT_BRAND_CONFIG,
-    currency: 'USD',
     newsletterSubscribed: false,
     biometricEnabled: false,
-    pushVlogs: true,
+    pushDrops: true,
     pushRestocks: true,
     pushOrders: true,
     savedLookIds: [...DEFAULT_SAVED_LOOK_IDS],
-    savedPostIds: [...DEFAULT_SAVED_POST_IDS],
-    savedProductIds: [...DEFAULT_SAVED_PRODUCT_IDS],
     savedFoodIds: [...DEFAULT_SAVED_FOOD_IDS],
     cart: [],
     orders: [...INITIAL_ORDERS],
@@ -170,10 +169,96 @@ function loadPersistedState(): PersistedState {
         onboardingCompleted: legacyOnboarded,
       };
     }
-    const parsed = JSON.parse(raw) as Partial<PersistedState>;
+    const parsed = JSON.parse(raw) as Partial<PersistedState> & {
+      pushVlogs?: boolean;
+      orders?: Array<Partial<OrderRecord> & { totalUsd?: number }>;
+      cart?: Array<Partial<CartLine>>;
+    };
     const rawAddr = typeof parsed.user?.addressLine === 'string' ? parsed.user.addressLine.trim() : '';
     const addressLine =
       rawAddr && rawAddr !== 'Dhaka, Bangladesh' ? rawAddr : BUSINESS_INFO.fullAddress;
+
+    // Migrate clothesList: preserve user-created custom entries, replace legacy template looks
+    const parsedClothes = Array.isArray(parsed.clothesList) ? parsed.clothesList : [];
+    const customClothes = parsedClothes.filter(
+      (item) => item && typeof item.id === 'string' && !LEGACY_TEMPLATE_LOOK_IDS.has(item.id)
+    );
+    const hasUpdatedDefaults = parsedClothes.some((item) =>
+      INITIAL_LOOKS.some((d) => d.id === item.id)
+    );
+    const migratedClothes: LookItem[] = hasUpdatedDefaults
+      ? parsedClothes
+          .filter((item) => !LEGACY_TEMPLATE_LOOK_IDS.has(item.id))
+          .map((item) => {
+            const def = INITIAL_LOOKS.find((l) => l.id === item.id);
+            if (def && !item.imageUri && def.imageUri) {
+              return { ...item, imageUri: def.imageUri };
+            }
+            return item;
+          })
+      : [...customClothes, ...INITIAL_LOOKS];
+
+    // Migrate foodList: backfill missing images from INITIAL_FOODS
+    const parsedFoods = Array.isArray(parsed.foodList) && parsed.foodList.length > 0
+      ? parsed.foodList.map((item) => {
+          const def = INITIAL_FOODS.find((f) => f.id === item.id);
+          if (def && !item.imageUri && def.imageUri) {
+            return { ...item, imageUri: def.imageUri };
+          }
+          return item;
+        })
+      : defaults.foodList;
+
+    // Migrate cart: drop legacy USD template product lines
+    const migratedCart: CartLine[] = Array.isArray(parsed.cart)
+      ? parsed.cart
+          .filter(
+            (l): l is CartLine =>
+              Boolean(l) &&
+              (l.itemType === 'look' || l.itemType === 'food') &&
+              typeof l.itemId === 'string' &&
+              typeof l.quantity === 'number' &&
+              l.quantity > 0
+          )
+          .map((l) => ({
+            itemType: l.itemType,
+            itemId: l.itemId,
+            optionLabel: typeof l.optionLabel === 'string' ? l.optionLabel : 'Standard',
+            quantity: Math.min(99, Math.max(1, Math.round(l.quantity))),
+          }))
+      : [];
+
+    // Migrate orders: drop legacy MS-4082 USD records and convert any existing orders cleanly
+    const migratedOrders: OrderRecord[] = Array.isArray(parsed.orders)
+      ? parsed.orders
+          .filter((o) => Boolean(o) && typeof o.id === 'string' && !o.id.startsWith('MS-'))
+          .map((rawOrder) => {
+            const o = rawOrder as Partial<OrderRecord> & { totalUsd?: number };
+            return {
+              id: o.id || 'AG-1042',
+              date: typeof o.date === 'string' ? o.date : 'Recent',
+              status: typeof o.status === 'string' ? o.status : 'Processing',
+              itemsSummary: typeof o.itemsSummary === 'string' ? o.itemsSummary : 'AmishGhar Order',
+              totalTaka:
+                typeof o.totalTaka === 'number'
+                  ? o.totalTaka
+                  : Math.round((o.totalUsd ?? 1) * 100),
+              itemCount: typeof o.itemCount === 'number' ? o.itemCount : 1,
+            };
+          })
+      : defaults.orders;
+
+    // Migrate notifications: purge San Francisco / Paris template notifications
+    const parsedNotifs = Array.isArray(parsed.notifications) ? parsed.notifications : [];
+    const cleanedNotifs = parsedNotifs.filter(
+      (n) =>
+        n &&
+        typeof n.id === 'string' &&
+        !LEGACY_TEMPLATE_NOTIF_IDS.has(n.id) &&
+        !n.body?.includes('San Francisco') &&
+        !n.body?.includes('Paris') &&
+        !n.title?.includes('Ambre Soleil')
+    );
 
     return {
       onboardingCompleted: Boolean(parsed.onboardingCompleted ?? legacyOnboarded),
@@ -196,50 +281,27 @@ function loadPersistedState(): PersistedState {
           ? parsed.appearanceMode
           : 'LIGHT',
       brandConfig: sanitizeBrandConfig(parsed.brandConfig),
-      currency:
-        parsed.currency === 'USD' ||
-        parsed.currency === 'EUR' ||
-        parsed.currency === 'GBP' ||
-        parsed.currency === 'AUD' ||
-        parsed.currency === 'JPY'
-          ? parsed.currency
-          : 'USD',
       newsletterSubscribed: Boolean(parsed.newsletterSubscribed),
       biometricEnabled: Boolean(parsed.biometricEnabled),
-      pushVlogs: typeof parsed.pushVlogs === 'boolean' ? parsed.pushVlogs : true,
+      pushDrops:
+        typeof parsed.pushDrops === 'boolean'
+          ? parsed.pushDrops
+          : typeof parsed.pushVlogs === 'boolean'
+          ? parsed.pushVlogs
+          : true,
       pushRestocks: typeof parsed.pushRestocks === 'boolean' ? parsed.pushRestocks : true,
       pushOrders: typeof parsed.pushOrders === 'boolean' ? parsed.pushOrders : true,
       savedLookIds: Array.isArray(parsed.savedLookIds)
-        ? parsed.savedLookIds
+        ? parsed.savedLookIds.map((id) => (id === 'golden-hour-slip' ? 'festive-evening-drape' : id))
         : defaults.savedLookIds,
-      savedPostIds: Array.isArray(parsed.savedPostIds)
-        ? parsed.savedPostIds
-        : defaults.savedPostIds,
-      savedProductIds: Array.isArray(parsed.savedProductIds)
-        ? parsed.savedProductIds
-        : defaults.savedProductIds,
       savedFoodIds: Array.isArray(parsed.savedFoodIds)
         ? parsed.savedFoodIds
         : defaults.savedFoodIds,
-      cart: Array.isArray(parsed.cart) ? parsed.cart : defaults.cart,
-      orders: Array.isArray(parsed.orders) ? parsed.orders : defaults.orders,
-      notifications: Array.isArray(parsed.notifications)
-        ? parsed.notifications
-        : defaults.notifications,
-      clothesList:
-        Array.isArray(parsed.clothesList) && parsed.clothesList.length > 0
-          ? parsed.clothesList.map((item) => {
-              const def = INITIAL_LOOKS.find((l) => l.id === item.id);
-              if (def && !item.imageUri && def.imageUri) {
-                return { ...item, imageUri: def.imageUri };
-              }
-              return item;
-            })
-          : defaults.clothesList,
-      foodList:
-        Array.isArray(parsed.foodList) && parsed.foodList.length > 0
-          ? parsed.foodList
-          : defaults.foodList,
+      cart: migratedCart,
+      orders: migratedOrders.length > 0 ? migratedOrders : defaults.orders,
+      notifications: cleanedNotifs.length > 0 ? cleanedNotifs : defaults.notifications,
+      clothesList: migratedClothes.length > 0 ? migratedClothes : defaults.clothesList,
+      foodList: parsedFoods,
     };
   } catch {
     return defaults;
@@ -258,15 +320,15 @@ interface StoreContextValue extends PersistedState {
   paymentMethod: PaymentMethodId;
   toastMessage: string | null;
   cartItemCount: number;
-  cartSubtotalUsd: number;
-  freeShippingThresholdUsd: number;
+  cartSubtotalTaka: number;
+  freeShippingThresholdTaka: number;
   qualifiesForFreeShipping: boolean;
-  remainingForFreeShippingUsd: number;
-  cartTotalUsd: number;
+  remainingForFreeShippingTaka: number;
+  cartTotalTaka: number;
   savedTotalCount: number;
   unreadNotificationsCount: number;
-  shippingUsd: (method?: DeliveryMethodId) => number;
-  formatPrice: (usd: number) => string;
+  shippingTaka: (method?: DeliveryMethodId) => number;
+  formatTaka: (amount: number) => string;
   navigate: (next: AppRoute, options?: { replace?: boolean }) => void;
   goBack: () => void;
   completeOnboarding: () => void;
@@ -284,19 +346,17 @@ interface StoreContextValue extends PersistedState {
   updateBrandRoundness: (roundnessPt: number) => void;
   updateHeadingFont: (font: HeadingFontOption) => void;
   resetBrandConfig: () => void;
-  setCurrency: (code: CurrencyCode) => void;
   toggleNewsletter: () => void;
   toggleBiometric: () => void;
-  setPushSetting: (partial: Partial<Pick<PersistedState, 'pushVlogs' | 'pushRestocks' | 'pushOrders'>>) => void;
+  setPushSetting: (partial: Partial<Pick<PersistedState, 'pushDrops' | 'pushRestocks' | 'pushOrders'>>) => void;
   toggleSaveLook: (id: string) => void;
-  toggleSavePost: (id: string) => void;
-  toggleSaveProduct: (id: string) => void;
   toggleSaveFood: (id: string) => void;
   setLookFilter: (filter: string) => void;
   setFoodFilter: (filter: string) => void;
-  addToCart: (productId: string, colorName?: string, quantity?: number) => void;
-  updateCartQuantity: (productId: string, colorName: string, delta: number) => void;
-  removeCartLine: (productId: string, colorName: string) => void;
+  addLookToCart: (lookId: string, optionLabel?: string, quantity?: number) => void;
+  addFoodToCart: (foodId: string, optionLabel?: string, quantity?: number) => void;
+  updateCartQuantity: (itemType: CartItemType, itemId: string, optionLabel: string, delta: number) => void;
+  removeCartLine: (itemType: CartItemType, itemId: string, optionLabel: string) => void;
   setDeliveryMethod: (method: DeliveryMethodId) => void;
   setPaymentMethod: (method: PaymentMethodId) => void;
   updateAddress: (newAddress: string) => void;
@@ -342,7 +402,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [lookFilter, setLookFilter] = useState('All');
   const [foodFilter, setFoodFilter] = useState('All');
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethodId>('STANDARD');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('APPLE_PAY');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('COD');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [systemDark, setSystemDark] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -430,59 +490,47 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const clearToast = useCallback(() => setToastMessage(null), []);
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
-  const cartItemCount = useMemo(() => state.cart.reduce((s, l) => s + l.quantity, 0), [state.cart]);
-  const cartSubtotalUsd = useMemo(
-    () =>
-      state.cart.reduce((sum, line) => {
-        const p = getProductById(line.productId);
-        return sum + (p?.priceUsd ?? 0) * line.quantity;
-      }, 0),
-    [state.cart]
+  const resolveCartItemPrice = useCallback(
+    (line: CartLine): number => {
+      if (line.itemType === 'look') {
+        return state.clothesList.find((l) => l.id === line.itemId)?.priceTaka ?? 100;
+      }
+      return state.foodList.find((f) => f.id === line.itemId)?.priceTaka ?? 100;
+    },
+    [state.clothesList, state.foodList]
   );
 
-  const freeShippingThresholdUsd = 75;
-  const qualifiesForFreeShipping = cartSubtotalUsd >= freeShippingThresholdUsd;
-  const remainingForFreeShippingUsd = Math.max(0, freeShippingThresholdUsd - cartSubtotalUsd);
+  const cartItemCount = useMemo(() => state.cart.reduce((s, l) => s + l.quantity, 0), [state.cart]);
+  const cartSubtotalTaka = useMemo(
+    () => state.cart.reduce((sum, line) => sum + resolveCartItemPrice(line) * line.quantity, 0),
+    [state.cart, resolveCartItemPrice]
+  );
 
-  const shippingUsd = useCallback(
+  const freeShippingThresholdTaka = 500;
+  const qualifiesForFreeShipping = cartSubtotalTaka >= freeShippingThresholdTaka;
+  const remainingForFreeShippingTaka = Math.max(0, freeShippingThresholdTaka - cartSubtotalTaka);
+
+  const shippingTaka = useCallback(
     (method: DeliveryMethodId = deliveryMethod) => {
       if (state.cart.length === 0) return 0;
       const opt = DELIVERY_METHODS.find((m) => m.id === method) ?? DELIVERY_METHODS[0];
-      return method === 'STANDARD' && qualifiesForFreeShipping ? 0 : opt.priceUsd;
+      return method === 'STANDARD' && qualifiesForFreeShipping ? 0 : opt.priceTaka;
     },
     [state.cart.length, deliveryMethod, qualifiesForFreeShipping]
   );
 
-  const cartTotalUsd = cartSubtotalUsd + shippingUsd();
+  const cartTotalTaka = cartSubtotalTaka + shippingTaka();
 
-  const formatPrice = useCallback(
-    (usd: number) => {
-      const opt = CURRENCY_OPTIONS.find((c) => c.code === state.currency) ?? CURRENCY_OPTIONS[0];
-      const converted = usd * opt.rateFromUsd;
-      if (opt.code === 'JPY') {
-        return `${opt.symbol}${Math.round(converted).toLocaleString('en-US')}`;
-      }
-      return `${opt.symbol}${converted.toFixed(2)}`;
-    },
-    [state.currency]
-  );
+  const formatTaka = useCallback((amount: number) => {
+    return `৳${Math.round(amount).toLocaleString('en-US')}`;
+  }, []);
 
   const savedTotalCount = useMemo(() => {
     const looksCount = state.clothesList.filter((l) => state.savedLookIds.includes(l.id)).length;
     const foodsCount = state.foodList.filter((f) => state.savedFoodIds.includes(f.id)).length;
-    const postsCount = TRAVEL_POSTS.filter((p) => state.savedPostIds.includes(p.id)).length;
-    const productsCount = INITIAL_PRODUCTS.filter((p) =>
-      state.savedProductIds.includes(p.id)
-    ).length;
-    return looksCount + foodsCount + postsCount + productsCount;
-  }, [
-    state.clothesList,
-    state.foodList,
-    state.savedLookIds,
-    state.savedFoodIds,
-    state.savedPostIds,
-    state.savedProductIds,
-  ]);
+    return looksCount + foodsCount;
+  }, [state.clothesList, state.foodList, state.savedLookIds, state.savedFoodIds]);
+
   const unreadNotificationsCount = state.notifications.filter((n) => n.isUnread).length;
 
   const completeOnboarding = useCallback(() => {
@@ -670,14 +718,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     showToast('Brand settings reset to Espresso');
   }, [showToast]);
 
-  const setCurrency = useCallback((currency: CurrencyCode) => {
-    setState((prev) => ({ ...prev, currency }));
-  }, []);
-
   const toggleNewsletter = useCallback(() => {
     setState((prev) => {
       const next = !prev.newsletterSubscribed;
-      setToastMessage(next ? 'Subscribed to AmishGhar updates' : 'Unsubscribed from newsletter');
+      setToastMessage(next ? 'Subscribed to AmishGhar updates' : 'Unsubscribed from updates');
       return { ...prev, newsletterSubscribed: next };
     });
   }, []);
@@ -687,7 +731,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const setPushSetting = useCallback(
-    (partial: Partial<Pick<PersistedState, 'pushVlogs' | 'pushRestocks' | 'pushOrders'>>) => {
+    (partial: Partial<Pick<PersistedState, 'pushDrops' | 'pushRestocks' | 'pushOrders'>>) => {
       setState((prev) => ({ ...prev, ...partial }));
     },
     []
@@ -700,44 +744,77 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setState((prev) => ({ ...prev, savedLookIds: toggleId(prev.savedLookIds, id) }));
   }, []);
 
-  const toggleSavePost = useCallback((id: string) => {
-    setState((prev) => ({ ...prev, savedPostIds: toggleId(prev.savedPostIds, id) }));
-  }, []);
-
-  const toggleSaveProduct = useCallback((id: string) => {
-    setState((prev) => ({ ...prev, savedProductIds: toggleId(prev.savedProductIds, id) }));
-  }, []);
-
   const toggleSaveFood = useCallback((id: string) => {
     setState((prev) => ({ ...prev, savedFoodIds: toggleId(prev.savedFoodIds, id) }));
   }, []);
 
-  const addToCart = useCallback((productId: string, colorName?: string, quantity = 1) => {
-    const product = getProductById(productId);
-    if (!product) return;
-    const resolvedColor = colorName || product.colors[0]?.name || 'Default';
-    setState((prev) => {
-      const idx = prev.cart.findIndex(
-        (l) => l.productId === productId && l.colorName === resolvedColor
-      );
-      const nextCart =
-        idx >= 0
-          ? prev.cart.map((l, i) =>
-              i === idx ? { ...l, quantity: Math.min(99, l.quantity + quantity) } : l
-            )
-          : [...prev.cart, { productId, colorName: resolvedColor, quantity: Math.min(99, quantity) }];
-      return { ...prev, cart: nextCart };
-    });
-    setToastMessage(`Added ${product.name} to bag`);
-  }, []);
+  const addLookToCart = useCallback(
+    (lookId: string, optionLabel = 'Free Size', quantity = 1) => {
+      const look = state.clothesList.find((l) => l.id === lookId);
+      if (!look) return;
+      const resolvedOption = optionLabel || look.sizes?.[0] || 'Free Size';
+      setState((prev) => {
+        const idx = prev.cart.findIndex(
+          (l) => l.itemType === 'look' && l.itemId === lookId && l.optionLabel === resolvedOption
+        );
+        const nextCart =
+          idx >= 0
+            ? prev.cart.map((l, i) =>
+                i === idx ? { ...l, quantity: Math.min(99, l.quantity + quantity) } : l
+              )
+            : [
+                ...prev.cart,
+                {
+                  itemType: 'look' as const,
+                  itemId: lookId,
+                  optionLabel: resolvedOption,
+                  quantity: Math.min(99, quantity),
+                },
+              ];
+        return { ...prev, cart: nextCart };
+      });
+      setToastMessage(`Added ${look.title} (৳${look.priceTaka}) to bag`);
+    },
+    [state.clothesList]
+  );
+
+  const addFoodToCart = useCallback(
+    (foodId: string, optionLabel = 'Regular', quantity = 1) => {
+      const food = state.foodList.find((f) => f.id === foodId);
+      if (!food) return;
+      const resolvedOption = optionLabel || food.portions?.[0] || 'Regular';
+      setState((prev) => {
+        const idx = prev.cart.findIndex(
+          (l) => l.itemType === 'food' && l.itemId === foodId && l.optionLabel === resolvedOption
+        );
+        const nextCart =
+          idx >= 0
+            ? prev.cart.map((l, i) =>
+                i === idx ? { ...l, quantity: Math.min(99, l.quantity + quantity) } : l
+              )
+            : [
+                ...prev.cart,
+                {
+                  itemType: 'food' as const,
+                  itemId: foodId,
+                  optionLabel: resolvedOption,
+                  quantity: Math.min(99, quantity),
+                },
+              ];
+        return { ...prev, cart: nextCart };
+      });
+      setToastMessage(`Added ${food.name} (৳${food.priceTaka}) to bag`);
+    },
+    [state.foodList]
+  );
 
   const updateCartQuantity = useCallback(
-    (productId: string, colorName: string, delta: number) => {
+    (itemType: CartItemType, itemId: string, optionLabel: string, delta: number) => {
       setState((prev) => ({
         ...prev,
         cart: prev.cart
           .map((l) =>
-            l.productId === productId && l.colorName === colorName
+            l.itemType === itemType && l.itemId === itemId && l.optionLabel === optionLabel
               ? { ...l, quantity: Math.min(99, l.quantity + delta) }
               : l
           )
@@ -747,10 +824,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     []
   );
 
-  const removeCartLine = useCallback((productId: string, colorName: string) => {
+  const removeCartLine = useCallback((itemType: CartItemType, itemId: string, optionLabel: string) => {
     setState((prev) => ({
       ...prev,
-      cart: prev.cart.filter((l) => !(l.productId === productId && l.colorName === colorName)),
+      cart: prev.cart.filter(
+        (l) => !(l.itemType === itemType && l.itemId === itemId && l.optionLabel === optionLabel)
+      ),
     }));
   }, []);
 
@@ -768,7 +847,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const summary = clampString(
       state.cart
         .map((line) => {
-          const name = getProductById(line.productId)?.name ?? 'Piece';
+          const name =
+            line.itemType === 'look'
+              ? state.clothesList.find((l) => l.id === line.itemId)?.title ?? 'Outfit'
+              : state.foodList.find((f) => f.id === line.itemId)?.name ?? 'Amish Dish';
           return line.quantity > 1 ? `${line.quantity}× ${name}` : name;
         })
         .join(' · '),
@@ -782,22 +864,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }),
       40
     );
-    const orderCode = `MS-${4100 + state.orders.length * 7}`;
-    const safeTotal = Math.min(1000000, Math.max(0, Number(cartTotalUsd.toFixed(2))));
+    const orderCode = `AG-${1050 + state.orders.length * 7}`;
+    const safeTotal = Math.min(1000000, Math.max(0, Math.round(cartTotalTaka)));
     const safeItemCount = Math.min(500, Math.max(1, Math.round(cartItemCount)));
     const order: OrderRecord = {
       id: orderCode,
       date: dateStr,
-      status: 'Processing',
+      status: 'Preparing · Dhaka',
       itemsSummary: summary,
-      totalUsd: safeTotal,
+      totalTaka: safeTotal,
       itemCount: safeItemCount,
     };
 
     const notification: AppNotification = {
       id: safeDocId('notif'),
       title: clampString(`Order ${orderCode} confirmed`, 100),
-      body: clampString(`Order placed for ${formatPrice(safeTotal)}.`, 300),
+      body: clampString(`Your AmishGhar order (${formatTaka(safeTotal)}) is being prepared.`, 300),
       timeAgo: 'Just now',
       isUnread: true,
       routeHint: 'orders',
@@ -811,7 +893,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }));
 
     return order;
-  }, [state.cart, state.orders.length, cartTotalUsd, cartItemCount, formatPrice]);
+  }, [state.cart, state.clothesList, state.foodList, state.orders.length, cartTotalTaka, cartItemCount, formatTaka]);
 
   const markAllNotificationsRead = useCallback(() => {
     setState((prev) => ({
@@ -842,9 +924,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const safePrice = Math.min(1000000, Math.max(0, Number(item.priceTaka) || 0));
       const safeDate = clampString(
         new Date().toLocaleDateString('en-US', {
-          month: 'long',
+          month: 'short',
           day: 'numeric',
-          year: 'numeric',
         }),
         40
       );
@@ -862,10 +943,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         date: safeDate,
         likes: 'New arrival',
         stylingNote: safeNote,
-        productIds: ['riviera-sunglasses'],
         palette,
         heightRatio: 1.18,
         priceTaka: safePrice,
+        sizes: ['S', 'M', 'L', 'XL'],
         imageUri: item.imageUri?.trim() || undefined,
       };
 
@@ -909,6 +990,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         prepInfo: safePrep,
         description: safeDesc,
         palette,
+        portions: ['Regular', 'Family Pack'],
         imageUri: item.imageUri?.trim() || undefined,
       };
 
@@ -977,7 +1059,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setLookFilter('All');
     setFoodFilter('All');
     setDeliveryMethod('STANDARD');
-    setPaymentMethod('APPLE_PAY');
+    setPaymentMethod('COD');
     setToastMessage('Preferences & added items reset');
   }, []);
 
@@ -994,15 +1076,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     paymentMethod,
     toastMessage,
     cartItemCount,
-    cartSubtotalUsd,
-    freeShippingThresholdUsd,
+    cartSubtotalTaka,
+    freeShippingThresholdTaka,
     qualifiesForFreeShipping,
-    remainingForFreeShippingUsd,
-    cartTotalUsd,
+    remainingForFreeShippingTaka,
+    cartTotalTaka,
     savedTotalCount,
     unreadNotificationsCount,
-    shippingUsd,
-    formatPrice,
+    shippingTaka,
+    formatTaka,
     navigate,
     goBack,
     completeOnboarding,
@@ -1020,17 +1102,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     updateBrandRoundness,
     updateHeadingFont,
     resetBrandConfig,
-    setCurrency,
     toggleNewsletter,
     toggleBiometric,
     setPushSetting,
     toggleSaveLook,
-    toggleSavePost,
-    toggleSaveProduct,
     toggleSaveFood,
     setLookFilter,
     setFoodFilter,
-    addToCart,
+    addLookToCart,
+    addFoodToCart,
     updateCartQuantity,
     removeCartLine,
     setDeliveryMethod,

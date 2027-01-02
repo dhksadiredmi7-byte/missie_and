@@ -11,10 +11,10 @@ export const CheckoutScreen: React.FC = () => {
     setDeliveryMethod,
     paymentMethod,
     setPaymentMethod,
-    cartSubtotalUsd,
-    cartTotalUsd,
-    shippingUsd,
-    formatPrice,
+    cartSubtotalTaka,
+    cartTotalTaka,
+    shippingTaka,
+    formatTaka,
     updateAddress,
     placeDemoOrder,
     goBack,
@@ -34,7 +34,7 @@ export const CheckoutScreen: React.FC = () => {
           </div>
           <h1 className="font-display text-3xl font-bold text-mg-primary">Order confirmed</h1>
           <p className="text-sm text-mg-secondary sm:text-base">
-            Demo order {confirmedOrder.id} placed for {formatPrice(confirmedOrder.totalUsd)}.
+            Demo order {confirmedOrder.id} placed for {formatTaka(confirmedOrder.totalTaka)}.
             Nothing was charged.
           </p>
 
@@ -77,7 +77,7 @@ export const CheckoutScreen: React.FC = () => {
     );
   }
 
-  const ship = shippingUsd();
+  const ship = shippingTaka();
 
   return (
     <div className="min-h-screen bg-mg-canvas pb-12">
@@ -114,7 +114,7 @@ export const CheckoutScreen: React.FC = () => {
             <div className="mt-3 space-y-2">
               {DELIVERY_METHODS.map((method) => {
                 const selected = deliveryMethod === method.id;
-                const price = shippingUsd(method.id);
+                const price = shippingTaka(method.id);
                 return (
                   <button
                     key={method.id}
@@ -144,7 +144,7 @@ export const CheckoutScreen: React.FC = () => {
                       <span className="block text-xs text-mg-secondary">{method.subtitle}</span>
                     </span>
                     <span className="text-sm font-semibold text-mg-primary tabular-nums">
-                      {price === 0 ? 'Free' : formatPrice(price)}
+                      {price === 0 ? 'Free' : formatTaka(price)}
                     </span>
                   </button>
                 );
@@ -198,18 +198,18 @@ export const CheckoutScreen: React.FC = () => {
           <section className="radius-card border border-mg bg-mg-surface p-4 sm:p-5 space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-mg-secondary">Subtotal</span>
-              <span className="text-mg-primary tabular-nums">{formatPrice(cartSubtotalUsd)}</span>
+              <span className="text-mg-primary tabular-nums">{formatTaka(cartSubtotalTaka)}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-mg-secondary">Shipping</span>
+              <span className="text-mg-secondary">Delivery</span>
               <span className="text-mg-primary tabular-nums">
-                {ship === 0 ? 'Free' : formatPrice(ship)}
+                {ship === 0 ? 'Free' : formatTaka(ship)}
               </span>
             </div>
             <hr className="border-[var(--mg-border)] my-1" />
             <div className="flex justify-between text-base font-bold text-mg-primary">
               <span>Total</span>
-              <span className="tabular-nums">{formatPrice(cartTotalUsd)}</span>
+              <span className="tabular-nums">{formatTaka(cartTotalTaka)}</span>
             </div>
           </section>
 
@@ -218,7 +218,7 @@ export const CheckoutScreen: React.FC = () => {
           </p>
 
           <SlideToPayBar
-            label={`Slide to pay ${formatPrice(cartTotalUsd)}`}
+            label={`Slide to confirm ${formatTaka(cartTotalTaka)}`}
             onConfirmed={() => {
               const order = placeDemoOrder();
               if (order) setConfirmedOrder(order);
@@ -243,7 +243,7 @@ export const CheckoutScreen: React.FC = () => {
                 rows={3}
                 value={draftAddress}
                 onChange={(e) => setDraftAddress(e.target.value)}
-                placeholder="Street, city, ZIP"
+                placeholder="House, Road, Mohammadpur, Dhaka"
                 className="mt-4 w-full rounded-xl border border-mg bg-mg-canvas p-3 text-sm text-mg-primary focus:outline-none"
               />
               <div className="mt-4 flex justify-end gap-2">

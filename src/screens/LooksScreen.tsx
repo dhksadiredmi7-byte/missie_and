@@ -1,23 +1,18 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowRight,
   Eye,
-  Heart,
   LayoutGrid,
-  Maximize2,
   Newspaper,
-  Palette,
   ShoppingBag,
   Sparkles,
-  Tag,
   X,
-  Zap,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { EditorialArtwork } from '../components/EditorialArtwork';
-import { FilterButtonRow, SaveHeartButton, ScreenHeader } from '../components/CommonUI';
+import { FilterButtonRow, PrimaryButton, SaveHeartButton, ScreenHeader } from '../components/CommonUI';
 import { LookItem } from '../types/models';
-import { getProductById } from '../data/repository';
 
 const FILTERS = ['All', 'Men', 'Women', 'Everyday', 'Travel', 'Evening', 'Work'];
 type ViewMode = 'grid' | 'editorial';
@@ -31,9 +26,9 @@ export const LooksScreen: React.FC = () => {
     setLookFilter,
     savedLookIds,
     toggleSaveLook,
-    addToCart,
+    addLookToCart,
+    formatTaka,
     navigate,
-    showToast,
   } = useStore();
   const isBn = language === 'BN';
 
@@ -47,16 +42,10 @@ export const LooksScreen: React.FC = () => {
 
   const handleQuickAdd = (item: LookItem, e: React.MouseEvent) => {
     e.stopPropagation();
-    const productId = item.productIds[0] || 'riviera-sunglasses';
-    addToCart(productId, 'Standard');
-    showToast(
-      isBn
-        ? `"${item.title}" ব্যাগে যোগ হয়েছে (৳১০০)!`
-        : `Added "${item.title}" to bag at ৳100!`
-    );
+    addLookToCart(item.id, item.sizes?.[0] || 'Free Size', 1);
   };
 
-  const openQuickStyle = (item: LookItem, e: React.MouseEvent) => {
+  const openQuickView = (item: LookItem, e: React.MouseEvent) => {
     e.stopPropagation();
     setQuickLookItem(item);
   };
@@ -69,13 +58,13 @@ export const LooksScreen: React.FC = () => {
         subtitle={
           isBn
             ? `${filtered.length}টি পোশাক · প্রতিটি ৳১০০`
-            : `${filtered.length} outfits · every piece flat-rate ৳100`
+            : `${filtered.length} outfits · flat-rate ৳100 styles`
         }
         isBn={isBn}
         onToggleLanguage={() => setLanguage(isBn ? 'EN' : 'BN')}
       />
 
-      {/* Curated Drop Flat-Rate Banner with Live Flash Drop badge */}
+      {/* Curated Drop Flat-Rate Banner */}
       <div
         className="mg-drop-banner mg-stagger-in flex items-center justify-between gap-4 rounded-[18px] border border-[#E0A458]/50 px-4 py-3.5 shadow-md"
         style={{
@@ -89,16 +78,18 @@ export const LooksScreen: React.FC = () => {
             <span className="text-[10px] font-bold tracking-wider text-[#FFCA7A] uppercase">
               {isBn ? 'কিউরেটেড ড্রপ' : 'Curated Lookbook'}
             </span>
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-[#E0A458]/20 px-1.5 py-0.2 text-[9px] font-bold text-[#FFCA7A]">
-              <Sparkles className="h-2.5 w-2.5 text-[#E0A458]" />
-              <span>{isBn ? 'ড্রপ #১২' : 'Drop #12'}</span>
+            <span className="text-[10px] text-[#E0A458]" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-[10px] font-semibold text-[#FFCA7A]">
+              {isBn ? 'দৈনিক ড্রপ' : 'Daily Drop'}
             </span>
           </div>
           <p className="mt-0.5 text-[15px] font-bold text-[#F7F0E8]">
             {isBn ? 'সব পোশাক ফ্ল্যাট রেট' : 'Every look. Flat rate.'}
           </p>
           <p className="text-[11px] text-[#D6C7B2]">
-            {isBn ? 'ছেলে ও মেয়েদের নতুন স্টাইল।' : 'Men & Women modern essentials.'}
+            {isBn ? 'ছেলে ও মেয়েদের নতুন স্টাইল।' : 'Men & Women everyday essentials.'}
           </p>
         </div>
         <span className="mg-drop-price relative z-10 shrink-0 text-2xl font-bold text-[#E0A458] tabular-nums">
@@ -109,20 +100,19 @@ export const LooksScreen: React.FC = () => {
       {/* Filters & View Mode Switcher Row */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold tracking-wider text-[#FFCA7A] uppercase">
+          <p className="text-[11px] font-bold tracking-wider text-mg-accent uppercase">
             {isBn ? 'ক্যাটাগরি ফিল্টার' : 'Category'}
           </p>
 
-          {/* View Mode Switcher: Grid vs Editorial Lookbook */}
-          <div className="flex items-center rounded-full border border-[#E0A458]/35 bg-[#1B140F] p-0.5 shadow-inner">
+          <div className="flex items-center rounded-full border border-mg bg-mg-surface-alt p-0.5 shadow-inner">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
               aria-label="Grid view"
               className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                 viewMode === 'grid'
-                  ? 'bg-[#E0A458] text-[#24170D] shadow-sm'
-                  : 'text-[#D6C7B2] hover:text-[#F7F0E8]'
+                  ? 'bg-mg-surface text-mg-primary shadow-sm'
+                  : 'text-mg-secondary hover:text-mg-primary'
               }`}
             >
               <LayoutGrid className="h-3 w-3" />
@@ -134,8 +124,8 @@ export const LooksScreen: React.FC = () => {
               aria-label="Editorial magazine view"
               className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                 viewMode === 'editorial'
-                  ? 'bg-[#E0A458] text-[#24170D] shadow-sm'
-                  : 'text-[#D6C7B2] hover:text-[#F7F0E8]'
+                  ? 'bg-mg-surface text-mg-primary shadow-sm'
+                  : 'text-mg-secondary hover:text-mg-primary'
               }`}
             >
               <Newspaper className="h-3 w-3" />
@@ -179,7 +169,7 @@ export const LooksScreen: React.FC = () => {
                 onKeyDown={(e) =>
                   e.key === 'Enter' && navigate({ name: 'look_detail', lookId: look.id })
                 }
-                className="mg-press mg-stagger-in group min-w-0 overflow-hidden radius-card border border-mg bg-mg-surface cursor-pointer shadow-[0_8px_20px_-6px_rgba(0,0,0,0.5)] transition-all hover:border-[#E0A458]/70"
+                className="mg-press mg-stagger-in group min-w-0 overflow-hidden radius-card border border-mg bg-mg-surface cursor-pointer transition-all hover:border-[#E0A458]/70"
                 style={{ ['--mg-stagger' as string]: Math.min(idx + 1, 12) }}
               >
                 <div className="relative aspect-[3/4] w-full overflow-hidden">
@@ -190,16 +180,15 @@ export const LooksScreen: React.FC = () => {
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <span className="absolute left-2 top-2 rounded-full bg-[#1B130E]/85 px-2 py-0.5 text-[10px] font-bold text-[#FFCA7A] tabular-nums">
-                    ৳{look.priceTaka}
+                    {formatTaka(look.priceTaka)}
                   </span>
 
-                  {/* Actions overlay: Quick View Eye + Heart Save */}
                   <div className="absolute right-2 top-2 flex items-center gap-1">
                     <button
                       type="button"
-                      aria-label="Quick Style"
-                      onClick={(e) => openQuickStyle(look, e)}
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1B130E]/80 text-[#D6C7B2] backdrop-blur-sm transition-all hover:bg-[#E0A458] hover:text-[#24170D] cursor-pointer"
+                      aria-label="Quick view"
+                      onClick={(e) => openQuickView(look, e)}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-[#FBF7F1]/90 text-[#241A14] backdrop-blur-sm dark:border-white/10 dark:bg-[#1B1612]/85 dark:text-[#F7F0E8] transition-colors hover:bg-[#E0A458] hover:text-[#24170D] cursor-pointer"
                     >
                       <Eye className="h-3.5 w-3.5" />
                     </button>
@@ -209,11 +198,10 @@ export const LooksScreen: React.FC = () => {
                     />
                   </div>
 
-                  {/* Quick Claim Button on Card Hover / Bottom */}
                   <button
                     type="button"
                     onClick={(e) => handleQuickAdd(look, e)}
-                    className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full border border-[#FFE6A8]/50 bg-[#E0A458] text-[#24170D] shadow-md transition-transform hover:scale-110 active:scale-95 cursor-pointer"
+                    className="mg-press absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full border border-[#FFE6A8]/50 bg-[#E0A458] text-[#24170D] shadow-md transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                     aria-label="Add to bag"
                   >
                     <ShoppingBag className="h-3.5 w-3.5" />
@@ -229,7 +217,7 @@ export const LooksScreen: React.FC = () => {
                       {look.category} · {look.season}
                     </p>
                     <span className="shrink-0 text-xs font-bold text-mg-accent tabular-nums">
-                      ৳{look.priceTaka}
+                      {formatTaka(look.priceTaka)}
                     </span>
                   </div>
                 </div>
@@ -238,7 +226,7 @@ export const LooksScreen: React.FC = () => {
           })}
         </div>
       ) : (
-        /* ================= EDITORIAL MAGAZINE LOOKBOOK VIEW ================= */
+        /* ================= EDITORIAL LOOKBOOK VIEW ================= */
         <div className="space-y-4">
           {filtered.map((look, idx) => {
             const isSaved = savedLookIds.includes(look.id);
@@ -251,37 +239,28 @@ export const LooksScreen: React.FC = () => {
                 onKeyDown={(e) =>
                   e.key === 'Enter' && navigate({ name: 'look_detail', lookId: look.id })
                 }
-                className="mg-press mg-stagger-in group overflow-hidden rounded-[20px] border border-[#E0A458]/40 bg-[#1A130E] text-left cursor-pointer shadow-[0_12px_28px_-8px_rgba(0,0,0,0.65)] transition-all hover:border-[#E0A458]"
+                className="mg-press mg-stagger-in group overflow-hidden radius-card border border-mg bg-mg-surface text-left cursor-pointer transition-all hover:border-[#E0A458]"
                 style={{ ['--mg-stagger' as string]: Math.min(idx + 1, 8) }}
               >
-                {/* Full-width visual */}
                 <div className="relative aspect-[16/11] w-full overflow-hidden">
                   <EditorialArtwork
                     palette={look.palette}
                     imageUri={look.imageUri}
                     alt={look.title}
+                    darkBottomScrim
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
 
-                  {/* Gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#1A130E] via-transparent to-black/35" />
-
-                  {/* Top tags */}
-                  <div className="absolute left-3 top-3 flex items-center gap-1.5">
-                    <span className="rounded-full border border-[#FFE6A8]/50 bg-[#E0A458] px-2.5 py-0.5 text-[11px] font-black text-[#26170A] tabular-nums shadow-md">
-                      ৳{look.priceTaka}
-                    </span>
-                    <span className="rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-[#FFCA7A] backdrop-blur-sm">
-                      {look.category}
-                    </span>
-                  </div>
+                  <span className="absolute left-3 top-3 rounded-full bg-[#1B130E]/85 px-2.5 py-0.5 text-[11px] font-bold text-[#FFCA7A] tabular-nums">
+                    {formatTaka(look.priceTaka)}
+                  </span>
 
                   <div className="absolute right-3 top-3 flex items-center gap-1.5">
                     <button
                       type="button"
-                      aria-label="Quick Style"
-                      onClick={(e) => openQuickStyle(look, e)}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-[#F7F0E8] backdrop-blur-sm transition-all hover:bg-[#E0A458] hover:text-[#24170D] cursor-pointer"
+                      aria-label="Quick view"
+                      onClick={(e) => openQuickView(look, e)}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-[#FBF7F1]/90 text-[#241A14] backdrop-blur-sm dark:border-white/10 dark:bg-[#1B1612]/85 dark:text-[#F7F0E8] hover:bg-[#E0A458] hover:text-[#24170D] cursor-pointer"
                     >
                       <Eye className="h-4 w-4" />
                     </button>
@@ -291,46 +270,39 @@ export const LooksScreen: React.FC = () => {
                     />
                   </div>
 
-                  {/* Bottom title & season */}
-                  <div className="absolute inset-x-3 bottom-2">
+                  <div className="absolute inset-x-3 bottom-3">
                     <h2 className="text-lg font-bold text-[#F7F0E8] font-display">
                       {look.title}
                     </h2>
-                    <p className="text-xs text-[#FFCA7A] font-medium">
-                      {look.season} Edition · {look.likes}
+                    <p className="text-xs text-[#E8D5BF] font-medium">
+                      {look.category} · {look.season} · {look.likes}
                     </p>
                   </div>
                 </div>
 
-                {/* Editorial Details & Styling Note */}
-                <div className="p-4 pt-2 space-y-3">
-                  <p className="text-xs leading-relaxed text-[#D6C7B2] italic">
-                    "{look.stylingNote}"
+                <div className="p-4 space-y-3">
+                  <p className="text-xs leading-relaxed text-mg-secondary italic">
+                    “{look.stylingNote}”
                   </p>
 
-                  {/* Palette Swatches & Action Bar */}
-                  <div className="flex items-center justify-between gap-3 border-t border-[#E0A458]/20 pt-3">
+                  <div className="flex items-center justify-between gap-3 border-t border-[var(--mg-border)] pt-3">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-[#B5A596] font-semibold">
-                        {isBn ? 'প্যালেট:' : 'Tones:'}
+                      <span className="text-[10px] text-mg-secondary font-semibold">
+                        {isBn ? 'রং:' : 'Tones:'}
                       </span>
                       <div className="flex items-center -space-x-1">
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/40 shadow-sm"
-                          style={{ backgroundColor: look.palette.startHex }}
-                        />
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/40 shadow-sm"
-                          style={{ backgroundColor: look.palette.midHex }}
-                        />
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/40 shadow-sm"
-                          style={{ backgroundColor: look.palette.endHex }}
-                        />
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/40 shadow-sm"
-                          style={{ backgroundColor: look.palette.accentHex }}
-                        />
+                        {[
+                          look.palette.startHex,
+                          look.palette.midHex,
+                          look.palette.endHex,
+                          look.palette.accentHex,
+                        ].map((hex, i) => (
+                          <span
+                            key={i}
+                            className="h-3.5 w-3.5 rounded-full border border-black/20 dark:border-white/20"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
                       </div>
                     </div>
 
@@ -338,15 +310,19 @@ export const LooksScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={(e) => handleQuickAdd(look, e)}
-                        className="mg-press inline-flex items-center gap-1.5 rounded-full border border-[#E0A458]/60 bg-[#E0A458]/15 px-3 py-1.5 text-xs font-bold text-[#FFCA7A] hover:bg-[#E0A458] hover:text-[#24170D] cursor-pointer"
+                        className="mg-press inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-mg bg-mg-surface-alt px-3.5 py-1.5 text-xs font-semibold text-mg-primary hover:border-[#E0A458] cursor-pointer"
                       >
-                        <ShoppingBag className="h-3.5 w-3.5" />
+                        <ShoppingBag className="h-3.5 w-3.5 text-mg-accent" />
                         <span>{isBn ? 'ব্যাগে নিন' : 'Add to Bag'}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => navigate({ name: 'look_detail', lookId: look.id })}
-                        className="mg-press inline-flex items-center gap-1 rounded-full bg-[#E0A458] px-3 py-1.5 text-xs font-bold text-[#24170D] hover:bg-[#FFCA7A] cursor-pointer"
+                        className="mg-press inline-flex min-h-[40px] items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--mg-primary)',
+                          color: 'var(--mg-on-primary)',
+                        }}
                       >
                         <span>{isBn ? 'বিস্তারিত' : 'View'}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -360,159 +336,124 @@ export const LooksScreen: React.FC = () => {
         </div>
       )}
 
-      {/* ================= INTERACTIVE QUICK-STYLE DRAWER (BOTTOM SHEET MODAL) ================= */}
-      {quickLookItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={quickLookItem.title}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-200"
-          onClick={() => setQuickLookItem(null)}
-        >
+      {/* ================= QUICK VIEW MODAL ================= */}
+      {quickLookItem &&
+        createPortal(
           <div
-            className="w-full max-w-[430px] overflow-hidden rounded-t-[24px] sm:rounded-[24px] border border-[#E0A458]/50 bg-[#1C140E] text-[#F7F0E8] shadow-2xl max-h-[85vh] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={quickLookItem.title}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4"
+            onClick={() => setQuickLookItem(null)}
           >
-            {/* Header with Close */}
-            <div className="flex items-center justify-between border-b border-[#E0A458]/20 px-4 py-3">
-              <div className="flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-[#E0A458]" />
-                <span className="text-xs font-bold tracking-wider text-[#FFCA7A] uppercase">
-                  {isBn ? 'কুইক স্টাইল ভিউ' : 'Quick Style View'}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setQuickLookItem(null)}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#2A1E16] text-[#D6C7B2] hover:text-[#F7F0E8] cursor-pointer"
-                aria-label="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Scrollable Content */}
-            <div className="overflow-y-auto p-4 space-y-4">
-              {/* Image & Price Tag */}
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[18px] border border-[#E0A458]/30">
-                <EditorialArtwork
-                  palette={quickLookItem.palette}
-                  imageUri={quickLookItem.imageUri}
-                  alt={quickLookItem.title}
-                  className="h-full w-full object-cover"
-                />
-                <span className="absolute left-3 top-3 rounded-full border border-[#FFE6A8]/60 bg-[#E0A458] px-2.5 py-0.5 text-xs font-black text-[#26170A] tabular-nums shadow-md">
-                  ৳{quickLookItem.priceTaka}
-                </span>
-                <span className="absolute right-3 top-3 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-[#FFCA7A]">
-                  {quickLookItem.category} · {quickLookItem.season}
-                </span>
-              </div>
-
-              {/* Title & Likes */}
-              <div>
-                <h3 className="text-lg font-bold text-[#F7F0E8] font-display">
-                  {quickLookItem.title}
-                </h3>
-                <p className="mt-0.5 text-xs text-[#B5A596]">
-                  {quickLookItem.date} · {quickLookItem.likes}
-                </p>
-              </div>
-
-              {/* Color Palette Chips */}
-              <div className="rounded-[14px] border border-[#E0A458]/25 bg-[#140E0A] p-3">
-                <p className="text-[10px] font-bold tracking-wider text-[#FFCA7A] uppercase">
-                  {isBn ? 'রং ও শেড প্যালেট' : 'Garment Color Tones'}
-                </p>
-                <div className="mt-2 flex items-center gap-3">
-                  {[
-                    { label: 'Deep', hex: quickLookItem.palette.startHex },
-                    { label: 'Mid', hex: quickLookItem.palette.midHex },
-                    { label: 'Soft', hex: quickLookItem.palette.endHex },
-                    { label: 'Accent', hex: quickLookItem.palette.accentHex },
-                  ].map((color, idx) => (
-                    <div key={idx} className="flex flex-col items-center gap-1">
-                      <span
-                        className="h-6 w-6 rounded-full border border-white/20 shadow-sm"
-                        style={{ backgroundColor: color.hex }}
-                      />
-                      <span className="text-[9px] text-[#D6C7B2] font-mono">{color.hex}</span>
-                    </div>
-                  ))}
+            <div
+              className="w-full max-w-[430px] overflow-hidden rounded-t-[24px] sm:rounded-[24px] border border-mg bg-mg-surface text-mg-primary shadow-2xl max-h-[85dvh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-[var(--mg-border)] px-4 py-3">
+                <div className="flex items-center gap-1.5">
+                  <Sparkles className="h-4 w-4 text-mg-accent" />
+                  <span className="text-xs font-bold tracking-wider text-mg-accent uppercase">
+                    {isBn ? 'কুইক ভিউ' : 'Quick Style View'}
+                  </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setQuickLookItem(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-mg-surface-alt text-mg-primary cursor-pointer"
+                  aria-label="Close"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
 
-              {/* Styling Advice Note */}
-              <div className="rounded-[14px] border border-[#E0A458]/20 bg-[#241A13] p-3">
-                <p className="text-[10px] font-bold tracking-wider text-[#FFCA7A] uppercase">
-                  {isBn ? 'স্টাইলিং পরামর্শ' : 'Styling Note'}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#D6C7B2]">
-                  {quickLookItem.stylingNote}
-                </p>
-              </div>
+              <div className="overflow-y-auto p-4 space-y-4">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[18px] border border-mg">
+                  <EditorialArtwork
+                    palette={quickLookItem.palette}
+                    imageUri={quickLookItem.imageUri}
+                    alt={quickLookItem.title}
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute left-3 top-3 rounded-full bg-[#1B130E]/85 px-2.5 py-0.5 text-xs font-bold text-[#FFCA7A] tabular-nums">
+                    {formatTaka(quickLookItem.priceTaka)}
+                  </span>
+                </div>
 
-              {/* Paired items */}
-              {quickLookItem.productIds.length > 0 && (
                 <div>
-                  <p className="text-[10px] font-bold tracking-wider text-[#FFCA7A] uppercase mb-2">
-                    {isBn ? 'ম্যাচিং এক্সেসরিজ' : 'Paired With This Outfit'}
+                  <h3 className="text-lg font-bold text-mg-primary font-display">
+                    {quickLookItem.title}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-mg-secondary">
+                    {quickLookItem.category} · {quickLookItem.season} · {quickLookItem.likes}
                   </p>
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                    {quickLookItem.productIds.map((pid) => {
-                      const prod = getProductById(pid);
-                      if (!prod) return null;
-                      return (
-                        <div
-                          key={pid}
-                          className="flex items-center gap-2 rounded-xl border border-[#E0A458]/25 bg-[#16100C] p-2 min-w-[150px]"
-                        >
-                          <div
-                            className="h-7 w-7 shrink-0 rounded-lg border border-white/10"
-                            style={{ backgroundColor: prod.palette.midHex }}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-[11px] font-semibold text-[#F7F0E8]">{prod.name}</p>
-                            <p className="text-[10px] text-[#FFCA7A]">${prod.priceUsd}</p>
-                          </div>
-                        </div>
-                      );
-                    })}
+                </div>
+
+                <div className="radius-card border border-mg bg-mg-surface-alt p-3">
+                  <p className="text-[10px] font-bold tracking-wider text-mg-accent uppercase">
+                    {isBn ? 'রং ও শেড' : 'Garment Color Tones'}
+                  </p>
+                  <div className="mt-2 flex items-center gap-3">
+                    {[
+                      quickLookItem.palette.startHex,
+                      quickLookItem.palette.midHex,
+                      quickLookItem.palette.endHex,
+                      quickLookItem.palette.accentHex,
+                    ].map((hex, idx) => (
+                      <div key={idx} className="flex flex-col items-center gap-1">
+                        <span
+                          className="h-6 w-6 rounded-full border border-black/15 dark:border-white/20"
+                          style={{ backgroundColor: hex }}
+                        />
+                        <span className="text-[9px] text-mg-secondary font-mono">{hex}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              )}
-            </div>
 
-            {/* Bottom Actions */}
-            <div className="border-t border-[#E0A458]/20 bg-[#16100C] p-4 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={(e) => {
-                  handleQuickAdd(quickLookItem, e);
-                  setQuickLookItem(null);
-                }}
-                className="mg-press flex-1 flex items-center justify-center gap-2 rounded-full border border-[#FFE6A8]/60 bg-[#E0A458] py-2.5 px-4 text-xs font-bold text-[#26170A] hover:bg-[#FFCA7A] shadow-md cursor-pointer"
-              >
-                <ShoppingBag className="h-4 w-4" />
-                <span>{isBn ? '৳১০০-তে ব্যাগে নিন' : 'Add to Bag (৳100)'}</span>
-              </button>
+                <div className="radius-card border border-mg bg-mg-surface-alt p-3">
+                  <p className="text-[10px] font-bold tracking-wider text-mg-accent uppercase">
+                    {isBn ? 'স্টাইলিং বিবরণ' : 'Outfit Note'}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-mg-primary">
+                    {quickLookItem.stylingNote}
+                  </p>
+                </div>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  const id = quickLookItem.id;
-                  setQuickLookItem(null);
-                  navigate({ name: 'look_detail', lookId: id });
-                }}
-                className="mg-press flex items-center justify-center gap-1 rounded-full border border-[#E0A458]/40 bg-[#261B12] px-3.5 py-2.5 text-xs font-bold text-[#FFCA7A] hover:bg-[#382619] cursor-pointer"
-              >
-                <span>{isBn ? 'সম্পূর্ণ ভিউ' : 'Full Page'}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              <div className="border-t border-[var(--mg-border)] bg-mg-canvas p-4 flex items-center gap-2">
+                <PrimaryButton
+                  onClick={() => {
+                    addLookToCart(quickLookItem.id, quickLookItem.sizes?.[0] || 'Free Size', 1);
+                    setQuickLookItem(null);
+                  }}
+                  className="flex-1"
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  <span>
+                    {isBn
+                      ? `${formatTaka(quickLookItem.priceTaka)}-এ ব্যাগে নিন`
+                      : `Add to Bag (${formatTaka(quickLookItem.priceTaka)})`}
+                  </span>
+                </PrimaryButton>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = quickLookItem.id;
+                    setQuickLookItem(null);
+                    navigate({ name: 'look_detail', lookId: id });
+                  }}
+                  className="mg-press inline-flex h-[46px] items-center justify-center gap-1 rounded-full border border-mg bg-mg-surface px-4 text-xs font-semibold text-mg-primary cursor-pointer"
+                >
+                  <span>{isBn ? 'বিস্তারিত' : 'Full Page'}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

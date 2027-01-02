@@ -5,7 +5,6 @@ import {
   Check,
   Flame,
   ShoppingBag,
-  Sparkles,
   Timer,
   Zap,
 } from 'lucide-react';
@@ -14,7 +13,7 @@ import { EditorialArtwork } from './EditorialArtwork';
 import { LookItem } from '../types/models';
 
 export const LiveFlashDropSection: React.FC = () => {
-  const { language, clothesList, addToCart, navigate, showToast } = useStore();
+  const { language, clothesList, addLookToCart, navigate, showToast } = useStore();
   const isBn = language === 'BN';
 
   // Live timer calculation: dynamic countdown to next 6-hour drop cycle
@@ -54,11 +53,11 @@ export const LiveFlashDropSection: React.FC = () => {
 
   const handleQuickClaim = (item: LookItem, e: React.MouseEvent) => {
     e.stopPropagation();
-    addToCart(item.productIds[0] || 'riviera-sunglasses', 'Standard');
+    addLookToCart(item.id, item.sizes?.[0] || 'Free Size', 1);
     showToast(
       isBn
-        ? `৳১০০ অফারে "${item.title}" ব্যাগে যোগ হয়েছে!`
-        : `Added "${item.title}" to bag at ৳100 flat rate!`
+        ? `৳${item.priceTaka} অফারে "${item.title}" ব্যাগে যোগ হয়েছে!`
+        : `Added "${item.title}" to bag at ৳${item.priceTaka}!`
     );
   };
 

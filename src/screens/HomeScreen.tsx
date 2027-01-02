@@ -179,7 +179,7 @@ export const HomeScreen: React.FC = () => {
             <button
               key={food.id}
               type="button"
-              onClick={() => navigate({ name: 'food' })}
+              onClick={() => navigate({ name: 'food_detail', foodId: food.id })}
               className="mg-press mg-stagger-in w-[148px] shrink-0 overflow-hidden radius-card border border-mg bg-mg-surface text-left cursor-pointer"
               style={{ ['--mg-stagger' as string]: Math.min(idx, 8) }}
             >

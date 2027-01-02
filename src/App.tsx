@@ -8,16 +8,13 @@ import { HomeScreen } from './screens/HomeScreen';
 import { LooksScreen } from './screens/LooksScreen';
 import { LookDetailScreen } from './screens/LookDetailScreen';
 import { FoodScreen } from './screens/FoodScreen';
-import { JournalDetailScreen } from './screens/JournalDetailScreen';
-import { VlogPlayerScreen } from './screens/VlogPlayerScreen';
+import { FoodDetailScreen } from './screens/FoodDetailScreen';
 import { AddScreen } from './screens/AddScreen';
-import { ProductDetailScreen } from './screens/ProductDetailScreen';
 import { BagScreen } from './screens/BagScreen';
 import { CheckoutScreen } from './screens/CheckoutScreen';
 import { AboutScreen } from './screens/AboutScreen';
 import { BrandSettingsScreen } from './screens/BrandSettingsScreen';
 import {
-  CurrencyScreen,
   NotificationsScreen,
   NotificationSettingsScreen,
   OrdersScreen,
@@ -61,14 +58,10 @@ const RouterView: React.FC = () => {
         return <LookDetailScreen lookId={route.lookId} />;
       case 'food':
         return <FoodScreen />;
-      case 'post_detail':
-        return <JournalDetailScreen postId={route.postId} />;
-      case 'vlog_player':
-        return <VlogPlayerScreen vlogId={route.vlogId} />;
+      case 'food_detail':
+        return <FoodDetailScreen foodId={route.foodId} />;
       case 'add':
         return <AddScreen />;
-      case 'product_detail':
-        return <ProductDetailScreen productId={route.productId} />;
       case 'bag':
         return <BagScreen />;
       case 'checkout':
@@ -85,8 +78,6 @@ const RouterView: React.FC = () => {
         return <NotificationsScreen />;
       case 'notification_settings':
         return <NotificationSettingsScreen />;
-      case 'currency':
-        return <CurrencyScreen />;
       case 'work_with_me':
         return <WorkWithMeScreen />;
       case 'static_info':
@@ -112,9 +103,7 @@ const RouterView: React.FC = () => {
       case 'about':
         return 'mg-tr-flip-in';
       case 'look_detail':
-      case 'product_detail':
-      case 'post_detail':
-      case 'vlog_player':
+      case 'food_detail':
         return 'mg-tr-detail-zoom';
       case 'bag':
       case 'checkout':
@@ -124,7 +113,6 @@ const RouterView: React.FC = () => {
       case 'orders':
       case 'notifications':
       case 'notification_settings':
-      case 'currency':
       case 'work_with_me':
       case 'static_info':
         return 'mg-tr-settings-slide';

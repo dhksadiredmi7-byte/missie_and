@@ -121,23 +121,6 @@ export function countBrandChanges(cfg: BrandConfig): number {
   return count;
 }
 
-export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'AUD' | 'JPY';
-
-export interface CurrencyOption {
-  code: CurrencyCode;
-  symbol: string;
-  rateFromUsd: number;
-  label: string;
-}
-
-export const CURRENCY_OPTIONS: CurrencyOption[] = [
-  { code: 'USD', symbol: '$', rateFromUsd: 1.0, label: 'US Dollar' },
-  { code: 'EUR', symbol: '€', rateFromUsd: 0.92, label: 'Euro' },
-  { code: 'GBP', symbol: '£', rateFromUsd: 0.79, label: 'British Pound' },
-  { code: 'AUD', symbol: 'A$', rateFromUsd: 1.54, label: 'Australian Dollar' },
-  { code: 'JPY', symbol: '¥', rateFromUsd: 155.0, label: 'Japanese Yen' },
-];
-
 export interface EditorialPalette {
   startHex: string;
   midHex: string;
@@ -154,10 +137,10 @@ export interface LookItem {
   date: string;
   likes: string;
   stylingNote: string;
-  productIds: string[];
   palette: EditorialPalette;
   heightRatio: number;
   priceTaka: number;
+  sizes?: string[];
   imageUri?: string;
 }
 
@@ -169,75 +152,35 @@ export interface FoodItem {
   prepInfo: string;
   description: string;
   palette: EditorialPalette;
+  portions?: string[];
   imageUri?: string;
 }
 
-export interface TravelPost {
-  id: string;
-  title: string;
-  location: string;
-  date: string;
-  readTime: string;
-  excerpt: string;
-  bodyParagraphs: string[];
-  tips: string[];
-  palette: EditorialPalette;
-}
-
-export interface VlogItem {
-  id: string;
-  title: string;
-  subtitle: string;
-  duration: string;
-  views: string;
-  date: string;
-  isNewest: boolean;
-  watchProgress: number;
-  palette: EditorialPalette;
-  chapters: Array<{ timestamp: string; label: string }>;
-}
-
-export interface ProductColorOption {
-  name: string;
-  hex: string;
-}
-
-export interface ProductItem {
-  id: string;
-  brand: string;
-  name: string;
-  category: string;
-  priceUsd: number;
-  rating: number;
-  reviewCount: number;
-  isNew: boolean;
-  colors: ProductColorOption[];
-  quote: string;
-  details: string[];
-  palette: EditorialPalette;
-}
+export type CartItemType = 'look' | 'food';
 
 export interface CartLine {
-  productId: string;
-  colorName: string;
+  itemType: CartItemType;
+  itemId: string;
+  optionLabel: string;
   quantity: number;
 }
 
-export type DeliveryMethodId = 'STANDARD' | 'EXPRESS';
+export type DeliveryMethodId = 'STANDARD' | 'EXPRESS' | 'PICKUP';
 
 export interface DeliveryMethodOption {
   id: DeliveryMethodId;
   title: string;
   subtitle: string;
-  priceUsd: number;
+  priceTaka: number;
 }
 
 export const DELIVERY_METHODS: DeliveryMethodOption[] = [
-  { id: 'STANDARD', title: 'Standard', subtitle: '3–5 business days', priceUsd: 6.5 },
-  { id: 'EXPRESS', title: 'Express', subtitle: '1–2 business days', priceUsd: 14.0 },
+  { id: 'STANDARD', title: 'Dhaka Standard', subtitle: 'Same-day or next-day courier', priceTaka: 50 },
+  { id: 'EXPRESS', title: 'Dhaka Express', subtitle: 'Within 2 hours in Mohammadpur', priceTaka: 100 },
+  { id: 'PICKUP', title: 'Shop Pickup', subtitle: 'Collect at AmishGhar, Mohammadpur', priceTaka: 0 },
 ];
 
-export type PaymentMethodId = 'APPLE_PAY' | 'VISA';
+export type PaymentMethodId = 'COD' | 'BKASH' | 'NAGAD';
 
 export interface PaymentMethodOption {
   id: PaymentMethodId;
@@ -246,8 +189,9 @@ export interface PaymentMethodOption {
 }
 
 export const PAYMENT_METHODS: PaymentMethodOption[] = [
-  { id: 'APPLE_PAY', title: 'Apple Pay', subtitle: "Ava's iPhone" },
-  { id: 'VISA', title: 'Visa •••• 4242', subtitle: 'Expires 08/29' },
+  { id: 'COD', title: 'Cash on Delivery', subtitle: 'Pay upon delivery at your doorstep' },
+  { id: 'BKASH', title: 'bKash', subtitle: 'Personal / Merchant wallet transfer' },
+  { id: 'NAGAD', title: 'Nagad', subtitle: 'Instant mobile wallet payment' },
 ];
 
 export interface OrderRecord {
@@ -255,7 +199,7 @@ export interface OrderRecord {
   date: string;
   status: string;
   itemsSummary: string;
-  totalUsd: number;
+  totalTaka: number;
   itemCount: number;
 }
 
@@ -292,10 +236,8 @@ export type AppRoute =
   | { name: 'looks' }
   | { name: 'look_detail'; lookId: string }
   | { name: 'food' }
-  | { name: 'post_detail'; postId: string }
-  | { name: 'vlog_player'; vlogId: string }
+  | { name: 'food_detail'; foodId: string }
   | { name: 'add' }
-  | { name: 'product_detail'; productId: string }
   | { name: 'bag' }
   | { name: 'checkout' }
   | { name: 'about' }
@@ -304,6 +246,5 @@ export type AppRoute =
   | { name: 'orders' }
   | { name: 'notifications' }
   | { name: 'notification_settings' }
-  | { name: 'currency' }
   | { name: 'work_with_me' }
   | { name: 'static_info'; kind: 'privacy' | 'terms' | 'contact' };
